@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Local settings
+.env
+
+# Data and generated results: local only; the folder itself is kept
+storage/*
+!storage/.gitkeep
+
+# Excel lock files
+~$*
+
+# Editor settings
+.idea/
