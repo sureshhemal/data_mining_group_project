@@ -84,6 +84,29 @@ The prefix is the reference genome's identifier for the chromosome, with its ver
 | `SCM002822.1` | 11 | 2,856 |
 | `SCM002823.1` | 12 | 3,588 |
 
+#### How to read an `rs#`
+
+1. **Split it at the `_`.**
+2. **Look up the part before it** in the table above to get the chromosome.
+3. **Read the part after it** as the position on that chromosome, counted in DNA letters.
+
+Take `SCM002812.1_12419`, the first SNP in the sheet:
+
+| Part | Value | Meaning | Same as |
+|---|---|---|---|
+| `SCM002812` | sequence ID | The reference genome's name for the DNA sequence of chromosome 1 | `chrom` = `1` |
+| `.1` | version | The first version of that sequence. A corrected sequence would get `.2`, and its positions could shift. | |
+| `_` | separator | Joins the chromosome to the position | |
+| `12419` | position | The 12,419th DNA letter along chromosome 1 | `pos` = `12419` |
+
+So `SCM002812.1_12419` reads as **"chromosome 1, position 12,419"**.
+
+Another one: `SCM002822.1_200461084` is `SCM002822.1` → chromosome 11, then `200461084` → position 200,461,084. It is the SNP whose `alleles` is just `G`.
+
+**The position is only meaningful with its chromosome.** Every chromosome counts from its own beginning, so all twelve have a position 12,419 (in this data, only chromosome 1 has a SNP there). The chromosomes are long: the SNPs here reach position 300,980,201 on chromosome 1, so 12,419 is right at its start.
+
+**IDs with the same prefix and close positions are neighbours in the DNA.** `SCM002812.1_13303` and `SCM002812.1_13318` are 15 letters apart. Neighbouring SNPs tend to be inherited together, so they often carry the same information. That matters when ranking important SNPs, because a model may split the credit between neighbours.
+
 ### Genotype values
 
 Every plant carries two copies of each chromosome, so each genotype is **two letters**, one per copy:
