@@ -8,11 +8,14 @@ authors = [
 ]
 requires-python = ">=3.13"
 dependencies = [
+    "openpyxl>=3.1.5",
+    "pandas>=3.0.6",
     "python-dotenv>=1.2.3",
+    "typer>=0.27.2",
 ]
 
 [project.scripts]
-chile-pepper = "chile_pepper:main"
+chile-pepper = "chile_pepper.cli.main:app"
 
 [build-system]
 requires = ["uv_build>=0.12.16,<0.13.0"]
