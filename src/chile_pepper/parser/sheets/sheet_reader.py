@@ -6,6 +6,8 @@ from typing import Any
 import pandas as pd
 from pandas import DataFrame
 
+from chile_pepper.datasets.dataset import Dataset
+
 
 class SheetReader:
     """Reads one sheet as an exact copy: every header and value as Excel stores it.
@@ -16,7 +18,7 @@ class SheetReader:
     """
 
     sheet: str  # the sheet's name in the workbook
-    name: str  # what the table is called once it leaves the workbook
+    dataset: Dataset  # the file the sheet is copied into
     header_row = 2  # the row holding the headers, as Excel numbers rows
 
     def read(self, workbook: Path) -> DataFrame:
