@@ -6,6 +6,7 @@ import openpyxl
 import pytest
 
 from chile_pepper import config
+from chile_pepper.datasets.dataset import Dataset
 from chile_pepper.parser.csv_writer import CsvWriter
 from chile_pepper.parser.excel_parser import ExcelParser
 
@@ -29,16 +30,16 @@ def csv_as_text(path):
 
 def test_writes_one_csv_per_sheet():
     assert parse() == [
-        config.PROCESSED_DATA_DIR / "phenotypes.csv",
-        config.PROCESSED_DATA_DIR / "genotypes.csv",
+        config.PROCESSED_DATA_DIR / Dataset.PHENOTYPES.value,
+        config.PROCESSED_DATA_DIR / Dataset.GENOTYPES.value,
     ]
 
 
-@pytest.mark.parametrize("sheet, name", [("S1", "phenotypes"), ("S2", "genotypes")])
-def test_every_cell_matches_the_workbook(sheet, name):
+@pytest.mark.parametrize("sheet, dataset", [("S1", Dataset.PHENOTYPES), ("S2", Dataset.GENOTYPES)])
+def test_every_cell_matches_the_workbook(sheet, dataset):
     parse()
 
-    assert csv_as_text(config.PROCESSED_DATA_DIR / f"{name}.csv") == sheet_as_text(sheet)
+    assert csv_as_text(config.PROCESSED_DATA_DIR / dataset.value) == sheet_as_text(sheet)
 
 
 def test_missing_workbook_raises_an_error_naming_it(tmp_path):

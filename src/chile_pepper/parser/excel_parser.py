@@ -18,10 +18,10 @@ class ExcelParser:
 
     def outputs(self) -> list[Path]:
         """The files parse() writes, one per sheet."""
-        return [self.writer.path(reader.name) for reader in self.readers]
+        return [self.writer.path(reader.dataset) for reader in self.readers]
 
     def parse(self, workbook: Path) -> list[Path]:
         if not workbook.is_file():
             raise FileNotFoundError(f"The workbook is missing: {workbook}")
 
-        return [self.writer.write(reader.name, reader.read(workbook)) for reader in self.readers]
+        return [self.writer.write(reader.dataset, reader.read(workbook)) for reader in self.readers]
