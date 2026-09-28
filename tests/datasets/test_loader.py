@@ -6,9 +6,9 @@ import pandas as pd
 import pytest
 
 from chile_pepper import config
+from chile_pepper.datasets.csv_writer import CsvWriter
 from chile_pepper.datasets.dataset import Dataset
 from chile_pepper.datasets.loader import DatasetLoader, Datasets
-from chile_pepper.parser.csv_writer import CsvWriter
 from chile_pepper.parser.excel_parser import ExcelParser
 
 
@@ -21,7 +21,7 @@ def loader():
 
 def test_loads_what_the_writer_wrote():
     table = pd.DataFrame({"GBS ids": ["GBS001", "GBS002"], "α-carotene": [0.75, 2]}, dtype=object)
-    CsvWriter(config.PROCESSED_DATA_DIR).write(Dataset.PHENOTYPES, table)
+    CsvWriter(config.PROCESSED_DATA_DIR).write(Dataset.PHENOTYPES.value, table)
 
     loaded = DatasetLoader(config.PROCESSED_DATA_DIR).load(Dataset.PHENOTYPES)
 

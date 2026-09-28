@@ -3,9 +3,9 @@
 import pandas as pd
 
 from chile_pepper import config
+from chile_pepper.datasets.csv_writer import CsvWriter
 from chile_pepper.datasets.dataset import Dataset
 from chile_pepper.datasets.loader import DatasetLoader
-from chile_pepper.parser.csv_writer import CsvWriter
 from chile_pepper.parser.excel_parser import ExcelParser
 from chile_pepper.preprocessor.steps.drop_unused_columns import UNUSED_COLUMNS, DropUnusedColumns
 

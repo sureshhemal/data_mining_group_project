@@ -4,7 +4,7 @@ from pathlib import Path
 
 import typer
 
-from chile_pepper.parser.csv_writer import CsvWriter
+from chile_pepper.datasets.csv_writer import CsvWriter
 from chile_pepper.parser.excel_parser import ExcelParser
 
 
