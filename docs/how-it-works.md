@@ -42,12 +42,12 @@ src/chile_pepper/
 │   └── commands/
 │       ├── convert.py         Convert
 │       └── analyze.py         Analyze
-├── datasets/                  the files passed between stages, shared by every stage
+├── datasets/                  reading and writing files, shared by every stage
 │   ├── dataset.py             Dataset: the file names
-│   └── loader.py              DatasetLoader, Datasets
+│   ├── loader.py              DatasetLoader, Datasets
+│   └── csv_writer.py          CsvWriter
 ├── parser/                    stage: workbook → CSV files
 │   ├── sheets/                one reader per sheet
-│   ├── csv_writer.py          CsvWriter
 │   └── excel_parser.py        ExcelParser
 └── preprocessor/              stage: genotype table → numbers
     ├── genotype_category.py   GenotypeCategory
@@ -97,7 +97,7 @@ parser/excel_parser.py   ExcelParser(CsvWriter(folder)).parse(workbook)
   │         both use SheetReader.read(): header on row 2, every value as stored,
   │         NA/NN stay text, nothing renamed
   ▼
-parser/csv_writer.py     CsvWriter.write(Dataset.X, table)
+datasets/csv_writer.py   CsvWriter.write(Dataset.X.value, table)
                          → PROCESSED_DATA_DIR/<Dataset.X.value>, UTF-8 with a byte order mark
 ```
 
@@ -210,7 +210,7 @@ These hold everywhere; new code should follow them.
 1. **Only `cli/` reads `config`.** Everything else is given its paths and tables as arguments.
 2. **Nothing changes what it is given.** Functions and steps return new values; no input is modified. Every step has a "the table it is given is not changed" test.
 3. **Stages never import each other.** They share only `datasets/`.
-4. **Only the parser writes pipeline files.** Later stages return their results; final outputs (figures) will be saved by the command or a notebook.
+4. **Files are written through `CsvWriter`, which only takes a file name.** It knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Only the parser writes pipeline files; later stages return their results rather than saving them.
 5. **Names come from one place.** File names from `Dataset`, genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`. Both enums are plain `Enum`s: use `.value` where the text is needed (e.g. `folder / Dataset.GENOTYPES.value`).
 6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
 7. **Tests mirror `src/`**, one folder per package.
@@ -242,3 +242,4 @@ These hold everywhere; new code should follow them.
 |---|---|
 | 2026-09-26 | `convert`: the workbook to exact CSV copies |
 | 2026-09-27 | `Dataset`, `DatasetLoader`; `analyze` loads the CSV files; preprocessor steps 1–4 |
+| 2026-09-28 | `CsvWriter` moved to `datasets/`; takes a file name instead of a `Dataset`, and can keep the index |

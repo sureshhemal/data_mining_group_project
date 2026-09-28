@@ -6,8 +6,8 @@ import openpyxl
 import pytest
 
 from chile_pepper import config
+from chile_pepper.datasets.csv_writer import CsvWriter
 from chile_pepper.datasets.dataset import Dataset
-from chile_pepper.parser.csv_writer import CsvWriter
 from chile_pepper.parser.excel_parser import ExcelParser
 
 
