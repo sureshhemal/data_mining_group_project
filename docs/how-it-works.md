@@ -6,7 +6,7 @@ For setup and running, see the [README](../README.md). For the dataset itself, s
 
 ## 1. The big picture
 
-The project answers three questions from the DNA of 126 chile pepper varieties (see [objective-1-relatedness.md](objective-1-relatedness.md) for the first). The application is a pipeline: each stage takes the result of the one before it.
+The project answers three questions from the DNA of 126 chile pepper varieties (see [project-goal.md](project-goal.md) for all three in simple terms, and [objective-1-relatedness.md](objective-1-relatedness.md) for the first). The application is a pipeline: each stage takes the result of the one before it.
 
 ```
 workbook (.xlsx)
