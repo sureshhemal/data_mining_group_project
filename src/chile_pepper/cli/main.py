@@ -24,7 +24,7 @@ def convert(force: bool = typer.Option(False, "--force", "-f",
 
 @app.command()
 def analyze():
-    """Run the analysis on the converted CSV files. For now: load them."""
+    """Run the analysis on the converted CSV files. For now: load them and save the preprocessed genotypes."""
     Analyze(config.PROCESSED_DATA_DIR).run()
 
 
