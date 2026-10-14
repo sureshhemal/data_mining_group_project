@@ -72,7 +72,7 @@ def test_analyze_saves_the_preprocessed_genotypes():
     assert list(saved.columns) == ["alleles", "chrom", "pos", "GBS001", "GBS002", "GBS010", "GBS011"]
     assert "SCM002812.1_12419" not in saved.index  # GBS011 is NN there
     assert saved.loc["SCM002812.1_13303", ["GBS001", "GBS002", "GBS010", "GBS011"]].tolist() == [1, 2, 2, 0]  # C/T: CT, CC, CC, TT
-    assert f"preprocessed_genotypes.csv {len(saved):6d} SNPs × 8 columns" in result.output
+    assert f"preprocessed_genotypes.csv {len(saved):6d} rows × 8 columns" in result.output
 
 
 def test_analyze_before_convert_says_to_convert_first():

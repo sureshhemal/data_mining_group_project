@@ -3,7 +3,7 @@
 import pandas as pd
 
 from chile_pepper.preprocessor.genotype_category import GenotypeCategory
-from chile_pepper.preprocessor.snp_columns import SNP_COLUMNS
+from chile_pepper.datasets.snp_columns import SNP_COLUMNS
 from chile_pepper.preprocessor.steps.step import Step
 
 # a SNP with any of these in any variety is dropped (see docs/missing-values.md)

@@ -10,6 +10,7 @@ from pandas import DataFrame
 from chile_pepper.datasets.csv_writer import CsvWriter
 from chile_pepper.datasets.dataset import Dataset
 from chile_pepper.datasets.loader import DatasetLoader, Datasets
+from chile_pepper.datasets.output import Output
 from chile_pepper.preprocessor.genotype_preprocessor import GenotypePreprocessor
 from chile_pepper.relatedness.ibs_similarity import IbsSimilarity
 
@@ -42,31 +43,20 @@ class Analyze:
         typer.echo("preprocessing genotypes")
         preprocessed = GenotypePreprocessor().run(genotypes)
 
-        path = self._save_to_file(preprocessed)
-
-        rows, columns = preprocessed.shape
-
-        typer.echo(f"  {path.name:16s} {rows:6d} SNPs × {columns} columns")
-
-        typer.echo(f"  saved to {path}")
+        self._save(Output.PREPROCESSED_GENOTYPES, preprocessed)
 
         return preprocessed
-
-    def _save_to_file(self, preprocessed: DataFrame) -> Path:
-        return self.writer.write('preprocessed_genotypes.csv', preprocessed)
 
     def _similarity(self, genotypes: pd.DataFrame) -> None:
         typer.echo("calculating IBS similarity")
 
         similarity = IbsSimilarity().run(genotypes)
 
-        output = self.writer.write(
-            "ibs_similarity.csv",
-            similarity.rename_axis("GBS id"),
-            keep_index=True,
-        )
+        self._save(Output.IBS_SIMILARITY, similarity.rename_axis("GBS id"), keep_index=True)
 
-        typer.echo(
-            f"  {output.name}: {similarity.shape[0]} × {similarity.shape[1]}"
-        )
-        typer.echo(f"  saved to {output}")
+    def _save(self, output: Output, table: DataFrame, keep_index: bool = False) -> None:
+        rows, columns = table.shape
+        typer.echo(f"  {output.value:16s} {rows:6d} rows × {columns} columns")
+
+        path = self.writer.write(output.value, table, keep_index)
+        typer.echo(f"  saved to {path}")

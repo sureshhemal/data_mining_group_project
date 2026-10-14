@@ -4,7 +4,7 @@ import pandas as pd
 from pandas import Series
 
 from chile_pepper.preprocessor.genotype_category import GenotypeCategory
-from chile_pepper.preprocessor.snp_columns import SNP_COLUMNS
+from chile_pepper.datasets.snp_columns import SNP_COLUMNS
 from chile_pepper.preprocessor.steps.step import Step
 
 

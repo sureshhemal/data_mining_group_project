@@ -49,15 +49,16 @@ src/chile_pepper/
 │       ├── convert.py         Convert
 │       └── analyze.py         Analyze
 ├── datasets/                  reading and writing files, shared by every stage
-│   ├── dataset.py             Dataset: the file names
+│   ├── dataset.py             Dataset: the converted files' names
+│   ├── output.py              Output: the names of the files analyze writes
 │   ├── loader.py              DatasetLoader, Datasets
-│   └── csv_writer.py          CsvWriter
+│   ├── csv_writer.py          CsvWriter
+│   └── snp_columns.py         SNP_COLUMNS: the SNP detail columns; every other column is a variety
 ├── parser/                    stage: workbook → CSV files
 │   ├── sheets/                one reader per sheet
 │   └── excel_parser.py        ExcelParser
 ├── preprocessor/              stage: genotype table → numbers
 │   ├── genotype_category.py   GenotypeCategory
-│   ├── snp_columns.py         SNP_COLUMNS
 │   ├── genotype_preprocessor.py
 │   └── steps/                 one class per step
 └── relatedness/               stage: genetic similarity analysis
@@ -138,7 +139,8 @@ preprocessor/            GenotypePreprocessor().run(datasets.genotypes)
   │                      categorizes and encodes genotypes (section 6)
   │                      44,736 SNPs → 42,752 SNPs
   ▼
-cli/commands/analyze.py  CsvWriter(folder).write("preprocessed_genotypes.csv", preprocessed)
+cli/commands/analyze.py  _save(Output.PREPROCESSED_GENOTYPES, preprocessed)
+  │                      CsvWriter.write(), then "saved to …"
   │                      → PROCESSED_DATA_DIR/preprocessed_genotypes.csv
   ▼
 relatedness/             IbsSimilarity().run(processed)
@@ -146,11 +148,8 @@ relatedness/             IbsSimilarity().run(processed)
   │                      calculates pairwise IBS similarity
   │                      returns a 126 × 126 DataFrame
   ▼
-cli/commands/analyze.py  CsvWriter(folder).write(
-                           "ibs_similarity.csv",
-                           similarity.rename_axis("GBS id"),
-                           keep_index=True
-                         )
+cli/commands/analyze.py  _save(Output.IBS_SIMILARITY, similarity.rename_axis("GBS id"), keep_index=True)
+                         CsvWriter.write(), then "saved to …"
                          → PROCESSED_DATA_DIR/ibs_similarity.csv
 ```
 
@@ -161,9 +160,10 @@ loading
   phenotypes.csv      126 rows × 5 columns
   genotypes.csv     44736 rows × 137 columns
 preprocessing genotypes
-  preprocessed_genotypes.csv  42752 SNPs × 130 columns
+  preprocessed_genotypes.csv  42752 rows × 130 columns
+  saved to <PROCESSED_DATA_DIR>/preprocessed_genotypes.csv
 calculating IBS similarity
-  ibs_similarity.csv: 126 × 126
+  ibs_similarity.csv    126 rows × 126 columns
   saved to <PROCESSED_DATA_DIR>/ibs_similarity.csv
 ```
 
@@ -278,7 +278,7 @@ These hold everywhere; new code should follow them.
 2. **Nothing changes what it is given.** Functions and steps return new values; no input is modified. Every step has a "the table it is given is not changed" test.
 3. **Stages never import each other.** They share only `datasets/`.
 4. **Separate calculations from file writing.** Stages such as `GenotypePreprocessor` and `IbsSimilarity` return their results without writing files; the command that runs them decides what is written (the parser for the converted files, `analyze` for `preprocessed_genotypes.csv` and `ibs_similarity.csv`). Files are written through `CsvWriter`, which only takes a file name and knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Figures may be saved by commands or notebooks.
-5. **Names come from one place.** File names from `Dataset`, genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`. Both enums are plain `Enum`s: use `.value` where the text is needed (e.g. `folder / Dataset.GENOTYPES.value`).
+5. **Names come from one place.** File names from `Dataset` for the converted files and `Output` for what `analyze` writes (`Output` is separate because `DatasetLoader.load_all()` loads every `Dataset`), genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`, which is also how every stage tells the variety columns apart (every column not in it). The enums are plain `Enum`s: use `.value` where the text is needed (e.g. `folder / Dataset.GENOTYPES.value`).
 6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
 7. **Tests mirror `src/`**, one folder per package.
 
@@ -300,7 +300,7 @@ These hold everywhere; new code should follow them.
 **Add a stage to `analyze`**
 
 1. Build the stage in its own package (e.g. `relatedness/`), taking tables and returning results.
-2. Call it from `Analyze.run()` after the stage before it, and print what it did.
+2. Call it from `Analyze.run()` after the stage before it, and print what it did. If it saves a file, name the file in `Output` and write it with `self._save(Output.X, table)`, which also prints its size and where it went.
 3. Add a test to `tests/cli/commands/test_analyze.py`, and update sections 1 and 5 of this file.
 
 ## Log
