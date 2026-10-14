@@ -1,3 +1,4 @@
+
 """Runs the analysis, from the parsed datasets to the project's results."""
 
 from pathlib import Path
@@ -14,6 +15,8 @@ from chile_pepper.preprocessor.genotype_preprocessor import GenotypePreprocessor
 # the preprocessed genotypes, written next to the converted files
 PREPROCESSED_GENOTYPES = "preprocessed_genotypes.csv"
 
+from chile_pepper.preprocessor.genotype_preprocessor import GenotypePreprocessor
+from chile_pepper.relatedness.ibs_similarity import IbsSimilarity
 
 class Analyze:
     """Runs every stage of the analysis in order, and says what each one did.
@@ -27,10 +30,11 @@ class Analyze:
 
     def run(self):
         datasets = self._load()
-        self._preprocess(datasets.genotypes)
+        processed = self._preprocess(datasets)
+        self._similarity(processed)
 
     def _load(self) -> Datasets:
-        """Every dataset, as the text written in its file. A missing one is explained, not thrown."""
+        """Load the datasets from their CSV files."""
         typer.echo("loading")
         try:
             datasets = self.loader.load_all()
@@ -59,3 +63,20 @@ class Analyze:
 
     def _save_preprocessed_data_to_file(self, preprocessed: DataFrame) -> Path:
         return self.writer.write(PREPROCESSED_GENOTYPES, preprocessed)
+
+    def _similarity(self, genotypes: pd.DataFrame) -> None:
+        """Calculate and save the IBS similarity matrix."""
+        typer.echo("calculating IBS similarity")
+
+        similarity = IbsSimilarity().run(genotypes)
+
+        output = self.writer.write(
+            "ibs_similarity.csv",
+            similarity.rename_axis("GBS id"),
+            keep_index=True,
+        )
+
+        typer.echo(
+            f"  {output.name}: {similarity.shape[0]} × {similarity.shape[1]}"
+        )
+        typer.echo(f"  saved to {output}")
