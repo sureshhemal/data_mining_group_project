@@ -69,20 +69,30 @@ chromosome     position
 
 The prefix is the reference genome's identifier for the chromosome, with its version after the dot. It always agrees with `chrom`, and the number after `_` always equals `pos`:
 
-| Prefix | `chrom` | SNPs |
-|---|---|---|
-| `SCM002812.1` | 1 | 4,812 |
-| `SCM002813.1` | 2 | 4,322 |
-| `SCM002814.1` | 3 | 6,033 |
-| `SCM002815.1` | 4 | 2,977 |
-| `SCM002816.1` | 5 | 2,801 |
-| `SCM002817.1` | 6 | 4,227 |
-| `SCM002818.1` | 7 | 2,882 |
-| `SCM002819.1` | 8 | 3,900 |
-| `SCM002820.1` | 9 | 3,169 |
-| `SCM002821.1` | 10 | 3,169 |
-| `SCM002822.1` | 11 | 2,856 |
-| `SCM002823.1` | 12 | 3,588 |
+| Prefix | `chrom` | SNPs | Chromosome length (DNA letters) |
+|---|---|---|---|
+| `SCM002812.1` | 1 | 4,812 | 301,019,445 |
+| `SCM002813.1` | 2 | 4,322 | 163,962,470 |
+| `SCM002814.1` | 3 | 6,033 | 261,510,930 |
+| `SCM002815.1` | 4 | 2,977 | 215,701,946 |
+| `SCM002816.1` | 5 | 2,801 | 217,274,494 |
+| `SCM002817.1` | 6 | 4,227 | 219,521,584 |
+| `SCM002818.1` | 7 | 2,882 | 222,112,641 |
+| `SCM002819.1` | 8 | 3,900 | 153,299,543 |
+| `SCM002820.1` | 9 | 3,169 | 238,794,889 |
+| `SCM002821.1` | 10 | 3,169 | 205,736,368 |
+| `SCM002822.1` | 11 | 2,856 | 220,335,243 |
+| `SCM002823.1` | 12 | 3,588 | 229,934,170 |
+
+Every SNP's `pos` is within its chromosome's length.
+
+#### The reference genome
+
+A pepper plant has 12 chromosomes. The positions are counted on a **reference genome**: the DNA of one pepper variety, fully sequenced and published as the standard map. Each variety's DNA was lined up against that map, so position 12,419 on chromosome 1 is the same place in all 126 varieties. That is what makes their genotypes comparable SNP by SNP.
+
+The reference here is ***Capsicum annuum* cultivar Zunla-1**. Each of its chromosomes is a record in [GenBank](https://www.ncbi.nlm.nih.gov/genbank/), the public DNA sequence database: `CM002812.1` is [chromosome 1](https://www.ncbi.nlm.nih.gov/nuccore/CM002812.1), through `CM002823.1` for chromosome 12. The lengths in the table above come from those records.
+
+The `S` in front is not part of the GenBank ID. Genotyping pipelines such as TASSEL's name each SNP `S` + chromosome name + `_` + position, which is the pattern every ID here follows.
 
 #### How to read an `rs#`
 
@@ -94,7 +104,8 @@ Take `SCM002812.1_12419`, the first SNP in the sheet:
 
 | Part | Value | Meaning | Same as |
 |---|---|---|---|
-| `SCM002812` | sequence ID | The reference genome's name for the DNA sequence of chromosome 1 | `chrom` = `1` |
+| `S` | prefix | Added by the genotyping software to every SNP name | |
+| `CM002812` | sequence ID | GenBank's ID for the DNA sequence of chromosome 1 of the reference genome | `chrom` = `1` |
 | `.1` | version | The first version of that sequence. A corrected sequence would get `.2`, and its positions could shift. | |
 | `_` | separator | Joins the chromosome to the position | |
 | `12419` | position | The 12,419th DNA letter along chromosome 1 | `pos` = `12419` |
@@ -195,7 +206,7 @@ The files are **exact copies**: every header and value as Excel stores it. Nothi
 When reading them with pandas, keep the text as written:
 
 ```python
-pd.read_csv(path, keep_default_na=False, dtype={"Name": str})
+pd.read_csv(path, keep_default_na=False, dtype={'Name': str})
 ```
 
 - `keep_default_na=False` stops pandas turning the text `NA` into missing values.

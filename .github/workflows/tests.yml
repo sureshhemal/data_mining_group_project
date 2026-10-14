@@ -17,5 +17,11 @@ jobs:
       - name: Install the project
         run: uv sync --locked
 
+      - name: Check the code with ruff
+        run: uv run ruff check --output-format=github
+
+      - name: Check the formatting with ruff
+        run: uv run ruff format --check
+
       - name: Run the tests
         run: uv run pytest -v

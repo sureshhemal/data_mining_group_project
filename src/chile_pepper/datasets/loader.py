@@ -34,11 +34,9 @@ class DatasetLoader:
     def load(self, dataset: Dataset) -> DataFrame:
         path = self.folder / dataset.value
         if not path.is_file():
-            raise FileNotFoundError(
-                f"{dataset} not found in {self.folder}; run `uv run chile-pepper convert`"
-            )
+            raise FileNotFoundError(f'{dataset} not found in {self.folder}; run `uv run chile-pepper convert`')
 
-        return pd.read_csv(path, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+        return pd.read_csv(path, dtype=str, keep_default_na=False, encoding='utf-8-sig')
 
     def load_all(self) -> Datasets:
         return Datasets(

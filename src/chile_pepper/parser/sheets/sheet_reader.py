@@ -1,7 +1,6 @@
 """Reading the sheets of the NMSU workbook, exactly as they are stored."""
 
 from pathlib import Path
-from typing import Any
 
 import pandas as pd
 from pandas import DataFrame

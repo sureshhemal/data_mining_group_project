@@ -15,11 +15,13 @@ class GenotypePreprocessor:
         DropUnusedColumns(),
         CategorizeGenotypes(),
         DropUnusableSnps(),
-        EncodeGenotypes({
-            GenotypeCategory.BOTH_COMMON: 2,
-            GenotypeCategory.BOTH_RARE: 0,
-            GenotypeCategory.MIXED: 1,
-        }),
+        EncodeGenotypes(
+            {
+                GenotypeCategory.BOTH_COMMON: 2,
+                GenotypeCategory.BOTH_RARE: 0,
+                GenotypeCategory.MIXED: 1,
+            }
+        ),
     )
 
     def run(self, genotypes: pd.DataFrame) -> pd.DataFrame:

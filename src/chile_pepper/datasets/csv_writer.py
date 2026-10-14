@@ -18,12 +18,12 @@ class CsvWriter:
 
     def path(self, file_name: str) -> Path:
         """Where a file of this name is written, with `.csv` added when it is missing."""
-        full_name = file_name if file_name.endswith(".csv") else f"{file_name}.csv"
+        full_name = file_name if file_name.endswith('.csv') else f'{file_name}.csv'
         return self.folder / full_name
 
     def write(self, file_name: str, table: pd.DataFrame, keep_index: bool = False) -> Path:
         """Writes the table and returns its path. The index is left out unless `keep_index`."""
         path = self.path(file_name)
         self.folder.mkdir(parents=True, exist_ok=True)
-        table.to_csv(path, index=keep_index, encoding="utf-8-sig")
+        table.to_csv(path, index=keep_index, encoding='utf-8-sig')
         return path

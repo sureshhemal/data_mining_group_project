@@ -20,9 +20,9 @@ class Convert:
         """Write the files, then say what was written."""
         self._confirm_replacing()
 
-        typer.echo(f"converting {self.workbook.name}")
+        typer.echo(f'converting {self.workbook.name}')
         for path in self.parser.parse(self.workbook):
-            typer.echo(f"  {path.name:16s} {self._rows(path):6d} rows")
+            typer.echo(f'  {path.name:16s} {self._rows(path):6d} rows')
 
     def _confirm_replacing(self):
         """Files already written are about to be replaced, so ask first."""
@@ -31,11 +31,11 @@ class Convert:
         if not written or self.force:
             return
 
-        typer.echo(f"This replaces {len(written)} files in {written[0].parent}.")
-        typer.confirm("Continue?", abort=True)
+        typer.echo(f'This replaces {len(written)} files in {written[0].parent}.')
+        typer.confirm('Continue?', abort=True)
 
     @staticmethod
     def _rows(path: Path) -> int:
         """Data rows in a CSV file, not counting the header."""
-        with path.open(encoding="utf-8-sig") as file:
+        with path.open(encoding='utf-8-sig') as file:
             return sum(1 for _ in file) - 1
