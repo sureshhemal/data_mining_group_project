@@ -7,7 +7,7 @@ from chile_pepper.cli.commands.analyze import Analyze
 from chile_pepper.cli.commands.convert import Convert
 from chile_pepper.cli.settings import the_workbook
 
-app = typer.Typer(help="Genetic relatedness and carotene prediction in chile peppers.")
+app = typer.Typer(help='Genetic relatedness and carotene prediction in chile peppers.')
 
 
 @app.callback()
@@ -16,8 +16,7 @@ def main():
 
 
 @app.command()
-def convert(force: bool = typer.Option(False, "--force", "-f",
-                                       help="Replace the files without asking first.")):
+def convert(force: bool = typer.Option(False, '--force', '-f', help='Replace the files without asking first.')):
     """Copy each sheet of the workbook into its own CSV file, exactly as stored."""
     Convert(the_workbook(), config.PROCESSED_DATA_DIR, force).run()
 
@@ -28,5 +27,5 @@ def analyze():
     Analyze(config.PROCESSED_DATA_DIR).run()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     app()

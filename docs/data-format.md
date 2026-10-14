@@ -195,7 +195,7 @@ The files are **exact copies**: every header and value as Excel stores it. Nothi
 When reading them with pandas, keep the text as written:
 
 ```python
-pd.read_csv(path, keep_default_na=False, dtype={"Name": str})
+pd.read_csv(path, keep_default_na=False, dtype={'Name': str})
 ```
 
 - `keep_default_na=False` stops pandas turning the text `NA` into missing values.

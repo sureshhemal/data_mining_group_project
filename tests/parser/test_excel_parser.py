@@ -24,7 +24,7 @@ def sheet_as_text(sheet_name):
 
 
 def csv_as_text(path):
-    with path.open(encoding="utf-8-sig", newline="") as file:
+    with path.open(encoding='utf-8-sig', newline='') as file:
         return list(csv.reader(file))
 
 
@@ -35,7 +35,7 @@ def test_writes_one_csv_per_sheet():
     ]
 
 
-@pytest.mark.parametrize("sheet, dataset", [("S1", Dataset.PHENOTYPES), ("S2", Dataset.GENOTYPES)])
+@pytest.mark.parametrize('sheet, dataset', [('S1', Dataset.PHENOTYPES), ('S2', Dataset.GENOTYPES)])
 def test_every_cell_matches_the_workbook(sheet, dataset):
     parse()
 
@@ -43,9 +43,9 @@ def test_every_cell_matches_the_workbook(sheet, dataset):
 
 
 def test_missing_workbook_raises_an_error_naming_it(tmp_path):
-    missing = tmp_path / "missing.xlsx"
+    missing = tmp_path / 'missing.xlsx'
 
-    with pytest.raises(FileNotFoundError, match="The workbook is missing") as error:
+    with pytest.raises(FileNotFoundError, match='The workbook is missing') as error:
         ExcelParser(CsvWriter(tmp_path)).parse(missing)
 
     assert str(missing) in str(error.value)

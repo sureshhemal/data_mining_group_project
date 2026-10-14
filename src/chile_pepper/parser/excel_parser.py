@@ -22,6 +22,6 @@ class ExcelParser:
 
     def parse(self, workbook: Path) -> list[Path]:
         if not workbook.is_file():
-            raise FileNotFoundError(f"The workbook is missing: {workbook}")
+            raise FileNotFoundError(f'The workbook is missing: {workbook}')
 
         return [self.writer.write(reader.dataset.value, reader.read(workbook)) for reader in self.readers]

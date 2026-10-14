@@ -204,11 +204,13 @@ For a SNP with `alleles` `G/A` (G more common):
 Set in `GenotypePreprocessor.steps`:
 
 ```python
-EncodeGenotypes({
-    GenotypeCategory.BOTH_COMMON: 2,
-    GenotypeCategory.BOTH_RARE: 0,
-    GenotypeCategory.MIXED: 1,
-})
+EncodeGenotypes(
+    {
+        GenotypeCategory.BOTH_COMMON: 2,
+        GenotypeCategory.BOTH_RARE: 0,
+        GenotypeCategory.MIXED: 1,
+    }
+)
 ```
 
 The preprocessor uses allele-copy counting, where each genotype is represented by the number of copies of the common allele. This encoding preserves genetic differences between homozygous and heterozygous genotypes and can be used directly for IBS similarity calculations. See genotype-encoding.md.
@@ -313,3 +315,4 @@ These hold everywhere; new code should follow them.
 | 2026-10-12 | `analyze` preprocesses the genotypes and saves them to `preprocessed_genotypes.csv` |
 | 2026-10-14 | `IbsSimilarity` calculates pairwise IBS similarity; `analyze` saves the 126 × 126 matrix as `ibs_similarity.csv` |
 | 2026-10-14 | The preprocessor counts copies of the common allele (both common 2, mixed 1, both rare 0); `IbsSimilarity` uses those values directly |
+| 2026-10-14 | `ruff` checks and formats the code; every pull request runs it |

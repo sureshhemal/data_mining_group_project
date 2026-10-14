@@ -26,4 +26,19 @@ build-backend = "uv_build"
 dev = [
     "jupyter>=1.1.1",
     "pytest>=9.1.1",
+    "ruff>=0.17.0",
 ]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# E/W: pycodestyle errors and warnings, F: pyflakes (unused imports, undefined names),
+# I: import order, UP: newer Python syntax, B: likely bugs, Q: quotes
+select = ["E", "W", "F", "I", "UP", "B", "Q"]
+
+[tool.ruff.lint.flake8-quotes]
+inline-quotes = "single"
+
+[tool.ruff.format]
+quote-style = "single"

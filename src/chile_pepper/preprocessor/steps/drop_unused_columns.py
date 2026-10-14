@@ -5,7 +5,7 @@ import pandas as pd
 from chile_pepper.preprocessor.steps.step import Step
 
 # HapMap fields that are the same in every row: `strand` is always `+`, the rest always `NA`
-UNUSED_COLUMNS = ("strand", "assembly#", "center", "protLSID", "assayLSID", "panelLSID", "QCcode")
+UNUSED_COLUMNS = ('strand', 'assembly#', 'center', 'protLSID', 'assayLSID', 'panelLSID', 'QCcode')
 
 
 class DropUnusedColumns(Step):
@@ -14,7 +14,7 @@ class DropUnusedColumns(Step):
     A listed column that is not there is skipped: it is already gone.
     """
 
-    name = "unused columns"
+    name = 'unused columns'
 
     def apply(self, table: pd.DataFrame) -> pd.DataFrame:
-        return table.drop(columns=list(UNUSED_COLUMNS), errors="ignore")
+        return table.drop(columns=list(UNUSED_COLUMNS), errors='ignore')

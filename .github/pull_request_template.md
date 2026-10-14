@@ -5,6 +5,7 @@
 ## Checklist
 
 - [ ] `uv run pytest` passes
+- [ ] `uv run ruff check --fix` and `uv run ruff format` leave nothing to change
 - [ ] `docs/how-it-works.md` matches the code after this change:
   - section 1: the pipeline diagram and the stage table
   - section 2: the file tree

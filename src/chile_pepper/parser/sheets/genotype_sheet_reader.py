@@ -7,5 +7,5 @@ from chile_pepper.parser.sheets.sheet_reader import SheetReader
 class GenotypeSheetReader(SheetReader):
     """Sheet S2: SNP genotypes, one row per SNP and one column per variety."""
 
-    sheet = "S2"
+    sheet = 'S2'
     dataset = Dataset.GENOTYPES

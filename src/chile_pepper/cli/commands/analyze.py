@@ -1,4 +1,3 @@
-
 """Runs the analysis, from the parsed datasets to the project's results."""
 
 from pathlib import Path
@@ -26,21 +25,21 @@ class Analyze:
         self._similarity(preprocessed_genotypes)
 
     def _load(self) -> Datasets:
-        typer.echo("loading")
+        typer.echo('loading')
         try:
             datasets = self.loader.load_all()
         except FileNotFoundError as error:
             typer.echo(str(error))
-            raise typer.Exit(code=1)
+            raise typer.Exit(code=1) from None
 
         for dataset in Dataset:
             rows, columns = datasets[dataset].shape
-            typer.echo(f"  {dataset.value:16s} {rows:6d} rows × {columns} columns")
+            typer.echo(f'  {dataset.value:16s} {rows:6d} rows × {columns} columns')
 
         return datasets
 
     def _preprocess(self, genotypes: pd.DataFrame) -> pd.DataFrame:
-        typer.echo("preprocessing genotypes")
+        typer.echo('preprocessing genotypes')
         preprocessed = GenotypePreprocessor().run(genotypes)
 
         self._save(Output.PREPROCESSED_GENOTYPES, preprocessed)
@@ -48,15 +47,15 @@ class Analyze:
         return preprocessed
 
     def _similarity(self, genotypes: pd.DataFrame) -> None:
-        typer.echo("calculating IBS similarity")
+        typer.echo('calculating IBS similarity')
 
         similarity = IbsSimilarity().run(genotypes)
 
-        self._save(Output.IBS_SIMILARITY, similarity.rename_axis("GBS id"), keep_index=True)
+        self._save(Output.IBS_SIMILARITY, similarity.rename_axis('GBS id'), keep_index=True)
 
     def _save(self, output: Output, table: DataFrame, keep_index: bool = False) -> None:
         rows, columns = table.shape
-        typer.echo(f"  {output.value:16s} {rows:6d} rows × {columns} columns")
+        typer.echo(f'  {output.value:16s} {rows:6d} rows × {columns} columns')
 
         path = self.writer.write(output.value, table, keep_index)
-        typer.echo(f"  saved to {path}")
+        typer.echo(f'  saved to {path}')

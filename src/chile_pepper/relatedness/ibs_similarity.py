@@ -25,10 +25,7 @@ class IbsSimilarity:
     """
 
     def run(self, genotypes: pd.DataFrame) -> pd.DataFrame:
-        varieties = [
-            col for col in genotypes.columns
-            if col not in SNP_COLUMNS
-        ]
+        varieties = [col for col in genotypes.columns if col not in SNP_COLUMNS]
 
         number_of_snps = len(genotypes)
 

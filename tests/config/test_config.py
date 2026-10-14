@@ -8,8 +8,8 @@ import pytest
 from chile_pepper import config
 
 
-@pytest.mark.parametrize("name", ["RAW_DATA_FILE", "PROCESSED_DATA_DIR"])
-@pytest.mark.parametrize("given", ["storage/some/file", "~/some/file", "/tmp/some/file"])
+@pytest.mark.parametrize('name', ['RAW_DATA_FILE', 'PROCESSED_DATA_DIR'])
+@pytest.mark.parametrize('given', ['storage/some/file', '~/some/file', '/tmp/some/file'])
 def test_setting_is_the_absolute_path_of_the_given_path(monkeypatch, name, given):
     monkeypatch.setenv(name, given)
     importlib.reload(config)
