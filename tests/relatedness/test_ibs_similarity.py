@@ -13,9 +13,9 @@ def test_similarity_values():
 
     genotypes = pd.DataFrame({
         "rs#": ["SNP1", "SNP2", "SNP3"],
-        "GBS001": [2, 0, 2],
-        "GBS002": [2, 0, 0],
-        "GBS003": [1, 1, 2],
+        "GBS001": [2, 1, 2],
+        "GBS002": [2, 1, 1],
+        "GBS003": [0, 0, 2],
     })
 
     similarity = IbsSimilarity().run(genotypes)

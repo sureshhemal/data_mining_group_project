@@ -20,13 +20,8 @@ class IbsSimilarity:
         if encoded.shape[0] == 0 or not np.isin(encoded, [0, 1, 2]).all():
             raise ValueError("Expected nonempty SNP data encoded as 0, 1, or 2")
 
-        # Convert the existing encoding to allele-copy counts:
-        # Existing: 0 = mixed, 1 = rare, 2 = common
-        # IBS:      1 = mixed, 0 = rare, 2 = common
-        dosage = np.array([1, 0, 2], dtype=np.int8)[encoded]
-
         n = len(varieties)
-        m = len(dosage)
+        m = len(encoded)
 
         # Each variety is identical to itself
         similarity = np.eye(n, dtype=float)
@@ -35,7 +30,7 @@ class IbsSimilarity:
         for i in range(n):
             for j in range(i + 1, n):
                 differences = np.abs(
-                    dosage[:, i] - dosage[:, j]
+                    encoded[:, i] - encoded[:, j]
                 ).sum()
 
                 score = 1 - differences / (2 * m)
