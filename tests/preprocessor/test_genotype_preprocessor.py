@@ -32,17 +32,22 @@ def converted_genotypes():
 
 
 def test_the_steps_in_order():
-    assert [type(step) for step in GenotypePreprocessor.steps] == [DropUnusedColumns, CategorizeGenotypes, DropUnusableSnps, EncodeGenotypes]
+    assert [type(step) for step in GenotypePreprocessor.steps] == [
+        DropUnusedColumns,
+        CategorizeGenotypes,
+        DropUnusableSnps,
+        EncodeGenotypes,
+    ]
 
 
 def test_run_gives_every_usable_snp_as_numbers():
-    result = GenotypePreprocessor().run(converted_genotypes()).set_index("rs#")
-    varieties = ["GBS001", "GBS002", "GBS010", "GBS011"]
+    result = GenotypePreprocessor().run(converted_genotypes()).set_index('rs#')
+    varieties = ['GBS001', 'GBS002', 'GBS010', 'GBS011']
 
-    assert list(result.columns) == ["alleles", "chrom", "pos", *varieties]
-    assert "SCM002812.1_12419" not in result.index  # GBS011 is NN there
-    assert result.loc["SCM002812.1_13303", varieties].tolist() == [1, 2, 2, 0]  # C/T: CT, CC, CC, TT
-    assert result.loc["SCM002813.1_5120", varieties].tolist() == [1, 2, 0, 2]  # C/G: GC, CC, GG, CC
+    assert list(result.columns) == ['alleles', 'chrom', 'pos', *varieties]
+    assert 'SCM002812.1_12419' not in result.index  # GBS011 is NN there
+    assert result.loc['SCM002812.1_13303', varieties].tolist() == [1, 2, 2, 0]  # C/T: CT, CC, CC, TT
+    assert result.loc['SCM002813.1_5120', varieties].tolist() == [1, 2, 0, 2]  # C/G: GC, CC, GG, CC
 
 
 def test_the_encoding_counts_common_alleles():
@@ -56,11 +61,11 @@ def test_the_encoding_counts_common_alleles():
 
 
 def test_each_step_gets_the_table_the_one_before_it_returned(monkeypatch):
-    monkeypatch.setattr(GenotypePreprocessor, "steps", (AddColumn("first"), AddColumn("second")))
+    monkeypatch.setattr(GenotypePreprocessor, 'steps', (AddColumn('first'), AddColumn('second')))
 
-    result = GenotypePreprocessor().run(pd.DataFrame({"rs#": ["x"]}))
+    result = GenotypePreprocessor().run(pd.DataFrame({'rs#': ['x']}))
 
-    assert result.to_dict("records") == [{"rs#": "x", "first": 1, "second": 2}]
+    assert result.to_dict('records') == [{'rs#': 'x', 'first': 1, 'second': 2}]
 
 
 def test_the_table_it_is_given_is_not_changed():

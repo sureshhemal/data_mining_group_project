@@ -9,22 +9,24 @@ from chile_pepper.datasets.loader import DatasetLoader
 from chile_pepper.parser.excel_parser import ExcelParser
 from chile_pepper.preprocessor.steps.drop_unused_columns import UNUSED_COLUMNS, DropUnusedColumns
 
-KEPT = ["rs#", "alleles", "chrom", "pos", "GBS001", "GBS002"]
+KEPT = ['rs#', 'alleles', 'chrom', 'pos', 'GBS001', 'GBS002']
 
 
 def genotypes(**overrides):
     """A two-SNP genotype table in the layout of genotypes.csv."""
-    table = pd.DataFrame({
-        "rs#": ["SCM002812.1_12419", "SCM002812.1_13303"],
-        "alleles": ["G/A", "C/T"],
-        "chrom": ["1", "1"],
-        "pos": ["12419", "13303"],
-        "strand": ["+", "+"],
-        **{column: ["NA", "NA"] for column in UNUSED_COLUMNS if column != "strand"},
-        "GBS001": ["GG", "CT"],
-        "GBS002": ["AG", "NN"],
-    })
-    return table.drop(columns=overrides.get("without", []))
+    table = pd.DataFrame(
+        {
+            'rs#': ['SCM002812.1_12419', 'SCM002812.1_13303'],
+            'alleles': ['G/A', 'C/T'],
+            'chrom': ['1', '1'],
+            'pos': ['12419', '13303'],
+            'strand': ['+', '+'],
+            **{column: ['NA', 'NA'] for column in UNUSED_COLUMNS if column != 'strand'},
+            'GBS001': ['GG', 'CT'],
+            'GBS002': ['AG', 'NN'],
+        }
+    )
+    return table.drop(columns=overrides.get('without', []))
 
 
 def test_the_unused_columns_are_dropped():
@@ -57,7 +59,7 @@ def test_the_table_it_is_given_is_not_changed():
 
 
 def test_a_listed_column_that_is_not_there_is_skipped():
-    result = DropUnusedColumns().apply(genotypes(without=["QCcode", "center"]))
+    result = DropUnusedColumns().apply(genotypes(without=['QCcode', 'center']))
 
     assert list(result.columns) == KEPT
 
@@ -68,4 +70,4 @@ def test_it_fits_the_converted_genotypes_file():
 
     result = DropUnusedColumns().apply(table)
 
-    assert list(result.columns) == ["rs#", "alleles", "chrom", "pos", "GBS001", "GBS002", "GBS010", "GBS011"]
+    assert list(result.columns) == ['rs#', 'alleles', 'chrom', 'pos', 'GBS001', 'GBS002', 'GBS010', 'GBS011']

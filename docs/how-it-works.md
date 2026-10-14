@@ -45,19 +45,24 @@ src/chile_pepper/
 ├── cli/                       the terminal commands; the only code that reads config
 │   ├── main.py                the `chile-pepper` app and its commands
 │   ├── settings.py            a missing workbook becomes a plain message
-│   └── commands/
-│       ├── convert.py         Convert
-│       └── analyze.py         Analyze
+│   ├── output_saver.py        OutputSaver: writes an Output and prints its size and where it went
+│   ├── commands/              one class per command
+│   │   ├── convert.py         Convert
+│   │   └── analyze.py         Analyze: load, then each part of the pipeline in order
+│   └── pipeline/              one class per part of analyze: runs its calculations, saves and returns the result
+│       ├── preprocessing.py   Preprocessing: the genotypes as numbers
+│       └── relatedness.py     Relatedness: Objective 1
 ├── datasets/                  reading and writing files, shared by every stage
-│   ├── dataset.py             Dataset: the file names
+│   ├── dataset.py             Dataset: the converted files' names
+│   ├── output.py              Output: the names of the files analyze writes
 │   ├── loader.py              DatasetLoader, Datasets
-│   └── csv_writer.py          CsvWriter
+│   ├── csv_writer.py          CsvWriter
+│   └── snp_columns.py         SNP_COLUMNS: the SNP detail columns; every other column is a variety
 ├── parser/                    stage: workbook → CSV files
 │   ├── sheets/                one reader per sheet
 │   └── excel_parser.py        ExcelParser
 ├── preprocessor/              stage: genotype table → numbers
 │   ├── genotype_category.py   GenotypeCategory
-│   ├── snp_columns.py         SNP_COLUMNS
 │   ├── genotype_preprocessor.py
 │   └── steps/                 one class per step
 └── relatedness/               stage: genetic similarity analysis
@@ -127,30 +132,33 @@ cli/main.py              analyze()
   │                      config.PROCESSED_DATA_DIR
   ▼
 cli/commands/analyze.py  Analyze(folder).run()
-  │                      run() calls each stage in order: _load(), _preprocess(), _similarity()
+  │                      run() calls _load(), then each part of cli/pipeline/ in order
   ▼
 datasets/loader.py       DatasetLoader(folder).load_all()
   │                      → Datasets(phenotypes=…, genotypes=…)
   │                      every value as text; a missing file → "… not found; run `uv run chile-pepper convert`"
   ▼
-preprocessor/            GenotypePreprocessor().run(datasets.genotypes)
+cli/pipeline/            Preprocessing(saver).run(datasets.genotypes)
+  preprocessing.py       the genotypes as numbers, for every part after it
+  ▼
+preprocessor/            GenotypePreprocessor().run(genotypes)
   │                      removes unused columns and unusable SNPs
   │                      categorizes and encodes genotypes (section 6)
   │                      44,736 SNPs → 42,752 SNPs
   ▼
-cli/commands/analyze.py  CsvWriter(folder).write("preprocessed_genotypes.csv", preprocessed)
+cli/output_saver.py      OutputSaver.save(Output.PREPROCESSED_GENOTYPES, preprocessed)
+  │                      prints the size, CsvWriter.write(), then "saved to …"
   │                      → PROCESSED_DATA_DIR/preprocessed_genotypes.csv
   ▼
-relatedness/             IbsSimilarity().run(processed)
+cli/pipeline/            Relatedness(saver).run(preprocessed)
+  relatedness.py         Objective 1: runs its calculations in order
+  ▼
+relatedness/             IbsSimilarity().run(preprocessed)
   │                      uses preprocessed allele-copy counts directly
   │                      calculates pairwise IBS similarity
   │                      returns a 126 × 126 DataFrame
   ▼
-cli/commands/analyze.py  CsvWriter(folder).write(
-                           "ibs_similarity.csv",
-                           similarity.rename_axis("GBS id"),
-                           keep_index=True
-                         )
+cli/output_saver.py      OutputSaver.save(Output.IBS_SIMILARITY, similarity.rename_axis('GBS id'), keep_index=True)
                          → PROCESSED_DATA_DIR/ibs_similarity.csv
 ```
 
@@ -161,9 +169,10 @@ loading
   phenotypes.csv      126 rows × 5 columns
   genotypes.csv     44736 rows × 137 columns
 preprocessing genotypes
-  preprocessed_genotypes.csv  42752 SNPs × 130 columns
+  preprocessed_genotypes.csv  42752 rows × 130 columns
+  saved to <PROCESSED_DATA_DIR>/preprocessed_genotypes.csv
 calculating IBS similarity
-  ibs_similarity.csv: 126 × 126
+  ibs_similarity.csv    126 rows × 126 columns
   saved to <PROCESSED_DATA_DIR>/ibs_similarity.csv
 ```
 
@@ -204,11 +213,13 @@ For a SNP with `alleles` `G/A` (G more common):
 Set in `GenotypePreprocessor.steps`:
 
 ```python
-EncodeGenotypes({
-    GenotypeCategory.BOTH_COMMON: 2,
-    GenotypeCategory.BOTH_RARE: 0,
-    GenotypeCategory.MIXED: 1,
-})
+EncodeGenotypes(
+    {
+        GenotypeCategory.BOTH_COMMON: 2,
+        GenotypeCategory.BOTH_RARE: 0,
+        GenotypeCategory.MIXED: 1,
+    }
+)
 ```
 
 The preprocessor uses allele-copy counting, where each genotype is represented by the number of copies of the common allele. This encoding preserves genetic differences between homozygous and heterozygous genotypes and can be used directly for IBS similarity calculations. See genotype-encoding.md.
@@ -277,8 +288,8 @@ These hold everywhere; new code should follow them.
 1. **Only `cli/` reads `config`.** Everything else is given its paths and tables as arguments.
 2. **Nothing changes what it is given.** Functions and steps return new values; no input is modified. Every step has a "the table it is given is not changed" test.
 3. **Stages never import each other.** They share only `datasets/`.
-4. **Separate calculations from file writing.** Stages such as `GenotypePreprocessor` and `IbsSimilarity` return their results without writing files; the command that runs them decides what is written (the parser for the converted files, `analyze` for `preprocessed_genotypes.csv` and `ibs_similarity.csv`). Files are written through `CsvWriter`, which only takes a file name and knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Figures may be saved by commands or notebooks.
-5. **Names come from one place.** File names from `Dataset`, genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`. Both enums are plain `Enum`s: use `.value` where the text is needed (e.g. `folder / Dataset.GENOTYPES.value`).
+4. **Separate calculations from file writing.** Stages such as `GenotypePreprocessor` and `IbsSimilarity` return their results without writing files; `cli/` decides what is written: the parser for the converted files, and for `analyze`, each part of the pipeline in `cli/pipeline/` saves its own outputs, all through `OutputSaver`. Files are written through `CsvWriter`, which only takes a file name and knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Figures may be saved by commands or notebooks.
+5. **Names come from one place.** File names from `Dataset` for the converted files and `Output` for what `analyze` writes (`Output` is separate because `DatasetLoader.load_all()` loads every `Dataset`), genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`, which is also how every stage tells the variety columns apart (every column not in it). The enums are plain `Enum`s: use `.value` where the text is needed (e.g. `folder / Dataset.GENOTYPES.value`).
 6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
 7. **Tests mirror `src/`**, one folder per package.
 
@@ -297,11 +308,18 @@ These hold everywhere; new code should follow them.
 2. Add a matching attribute to `Datasets` and to `load_all()`. A test fails if one is missing.
 3. Write it from the parser with a new sheet reader.
 
-**Add a stage to `analyze`**
+**Add a calculation to a part of the pipeline** (e.g. clustering for Objective 1)
 
-1. Build the stage in its own package (e.g. `relatedness/`), taking tables and returning results.
-2. Call it from `Analyze.run()` after the stage before it, and print what it did.
-3. Add a test to `tests/cli/commands/test_analyze.py`, and update sections 1 and 5 of this file.
+1. Build the calculation in the objective's package (e.g. `relatedness/`), taking tables and returning results, never saving them.
+2. Add a method to its class (e.g. `Relatedness` in `cli/pipeline/relatedness.py`) that says what it is doing, runs the calculation, saves the result with `self.saver.save(Output.X, table)` and returns it. Name the file in `Output` first. Call the method from the class's `run()`.
+3. Add a test to its test file (e.g. `tests/cli/pipeline/test_relatedness.py`), and update sections 1 and 5 of this file.
+
+**Add an objective** (e.g. Objective 2, predicting carotene)
+
+1. Put its calculations in their own package (e.g. `prediction/`), as above.
+2. Add `cli/pipeline/<name>.py` with a class like `Relatedness`: it takes an `OutputSaver`, its `run()` takes the tables it needs, runs its calculations in order and returns its result.
+3. Call it from `Analyze.run()`, after the parts it depends on, passing it their results.
+4. Add `tests/cli/pipeline/test_<name>.py`, and update sections 1, 2 and 5 of this file.
 
 ## Log
 
@@ -313,3 +331,5 @@ These hold everywhere; new code should follow them.
 | 2026-10-12 | `analyze` preprocesses the genotypes and saves them to `preprocessed_genotypes.csv` |
 | 2026-10-14 | `IbsSimilarity` calculates pairwise IBS similarity; `analyze` saves the 126 × 126 matrix as `ibs_similarity.csv` |
 | 2026-10-14 | The preprocessor counts copies of the common allele (both common 2, mixed 1, both rare 0); `IbsSimilarity` uses those values directly |
+| 2026-10-14 | `ruff` checks and formats the code; every pull request runs it |
+| 2026-10-14 | `cli/pipeline/`: one class per part of `analyze`, `Preprocessing` and `Relatedness` so far; `Analyze` loads, then calls them in order; `OutputSaver` saves for all of them |

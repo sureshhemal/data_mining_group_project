@@ -115,6 +115,15 @@ Tests never use your `.env` or `storage/`. `tests/conftest.py` points every sett
 
 The tests also run on every pull request, through `.github/workflows/tests.yml`.
 
+### Linting and formatting
+
+```
+uv run ruff check --fix   # find problems such as unused imports or double quotes, and fix the ones ruff can
+uv run ruff format        # lay out the code the same way everywhere: quotes, spacing, line breaks
+```
+
+Run both before pushing. Every pull request runs `ruff check` and `ruff format --check` too, and fails if `ruff` finds a problem or a file is not formatted. The settings are under `[tool.ruff]` in `pyproject.toml`; lines can be up to 120 characters, and strings use single quotes (docstrings keep `"""`).
+
 ### Adding a package
 
 ```

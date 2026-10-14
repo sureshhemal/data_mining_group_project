@@ -14,8 +14,7 @@ from chile_pepper import config
 def the_workbook() -> Path:
     """The workbook to read, once it is known to exist."""
     if not config.RAW_DATA_FILE.is_file():
-        typer.echo(f"No workbook at {config.RAW_DATA_FILE}\n"
-                   "Put it there, or set RAW_DATA_FILE in .env to where it is.")
+        typer.echo(f'No workbook at {config.RAW_DATA_FILE}\nPut it there, or set RAW_DATA_FILE in .env to where it is.')
         raise typer.Exit(code=1)
 
     return config.RAW_DATA_FILE
