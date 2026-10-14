@@ -11,18 +11,10 @@ from chile_pepper.preprocessor.steps.step import Step
 
 
 class GenotypePreprocessor:
-    """Runs each preprocessing step in order, each one on the table the one before it returned.
-
-    Nothing is saved: the result is returned. The table it is given is never changed.
-    """
-
     steps: tuple[Step, ...] = (
         DropUnusedColumns(),
         CategorizeGenotypes(),
         DropUnusableSnps(),
-        # Count copies of the common allele for each SNP.
-        # This encoding supports IBS similarity and genetic distance calculations.
-        # See docs/genotype-encoding.md.
         EncodeGenotypes({
             GenotypeCategory.BOTH_COMMON: 2,
             GenotypeCategory.BOTH_RARE: 0,
