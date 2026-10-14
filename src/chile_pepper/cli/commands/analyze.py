@@ -2,23 +2,32 @@
 
 from pathlib import Path
 
+import pandas as pd
 import typer
+from pandas import DataFrame
 
+from chile_pepper.datasets.csv_writer import CsvWriter
 from chile_pepper.datasets.dataset import Dataset
 from chile_pepper.datasets.loader import DatasetLoader, Datasets
+from chile_pepper.preprocessor.genotype_preprocessor import GenotypePreprocessor
+
+# the preprocessed genotypes, written next to the converted files
+PREPROCESSED_GENOTYPES = "preprocessed_genotypes.csv"
 
 
 class Analyze:
     """Runs every stage of the analysis in order, and says what each one did.
 
-    For now the analysis stops after loading the datasets; each new stage is added to run().
+    For now the analysis stops after preprocessing the genotypes; each new stage is added to run().
     """
 
     def __init__(self, folder: Path):
         self.loader = DatasetLoader(folder)
+        self.writer = CsvWriter(folder)
 
     def run(self):
-        self._load()
+        datasets = self._load()
+        self._preprocess(datasets.genotypes)
 
     def _load(self) -> Datasets:
         """Every dataset, as the text written in its file. A missing one is explained, not thrown."""
@@ -34,3 +43,19 @@ class Analyze:
             typer.echo(f"  {dataset.value:16s} {rows:6d} rows × {columns} columns")
 
         return datasets
+
+    def _preprocess(self, genotypes: pd.DataFrame) -> pd.DataFrame:
+        """The genotypes as numbers, saved so the later stages and notebooks can read them."""
+        typer.echo("preprocessing genotypes")
+        preprocessed = GenotypePreprocessor().run(genotypes)
+
+        path = self._save_preprocessed_data_to_file(preprocessed)
+
+        rows, columns = preprocessed.shape
+
+        typer.echo(f"  {path.name:16s} {rows:6d} SNPs × {columns} columns")
+
+        return preprocessed
+
+    def _save_preprocessed_data_to_file(self, preprocessed: DataFrame) -> Path:
+        return self.writer.write(PREPROCESSED_GENOTYPES, preprocessed)

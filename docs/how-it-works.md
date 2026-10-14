@@ -16,8 +16,8 @@ phenotypes.csv, genotypes.csv            exact copies of sheets S1 and S2
    │  uv run chile-pepper analyze
    ▼
 load ──► preprocess genotypes ──► Objective 1 ──► Objective 2 ──► Objective 3
- ✅         ✅ built, ⏳ not run         ⏳             ⏳              ⏳
-            by analyze yet
+ ✅         ✅ steps 1–4                 ⏳             ⏳              ⏳
+            → preprocessed_genotypes.csv
 ```
 
 ✅ built · ⏳ planned
@@ -26,7 +26,7 @@ load ──► preprocess genotypes ──► Objective 1 ──► Objective 2 
 |---|---|---|
 | Convert the workbook to CSV | ✅ | `parser/`, command `convert` |
 | Load the CSV files | ✅ | `datasets/`, command `analyze` |
-| Preprocess the genotypes | ✅ steps 1–4; ⏳ rare SNPs, transpose, and running it from `analyze` | `preprocessor/` |
+| Preprocess the genotypes | ✅ steps 1–4, run and saved by `analyze`; ⏳ rare SNPs, transpose | `preprocessor/`, command `analyze` |
 | Objective 1: relatedness | ⏳ | |
 | Objective 2: predict carotene | ⏳ | |
 | Objective 3: important SNPs | ⏳ | |
@@ -74,7 +74,7 @@ parser/, datasets/, …         never read config: they work with whatever paths
 | Setting | Default | Used by |
 |---|---|---|
 | `RAW_DATA_FILE` | `storage/data/raw/Supplementary_file_Revised.xlsx` | `convert` |
-| `PROCESSED_DATA_DIR` | `storage/data/processed` | `convert` (writes), `analyze` (reads) |
+| `PROCESSED_DATA_DIR` | `storage/data/processed` | `convert` (writes), `analyze` (reads, and writes `preprocessed_genotypes.csv`) |
 
 Tests never use your `.env`: `tests/conftest.py` points every setting at `tests/fixtures/` or a temporary folder.
 
@@ -111,18 +111,22 @@ converting Supplementary_file_Revised.xlsx
 
 ## 5. Trace: `uv run chile-pepper analyze`
 
-The one command that runs the analysis. It grows as stages are added; today it loads the CSV files.
+The one command that runs the analysis. It grows as stages are added; today it loads the CSV files, preprocesses the genotypes and saves the result.
 
 ```
 cli/main.py              analyze()
   │                      config.PROCESSED_DATA_DIR
   ▼
 cli/commands/analyze.py  Analyze(folder).run()
-  │                      run() calls each stage in order; today only _load()
+  │                      run() calls each stage in order: _load(), then _preprocess()
+  ├──► datasets/loader.py              DatasetLoader(folder).load_all()
+  │                                    → Datasets(phenotypes=…, genotypes=…)
+  │                                    every value as text; a missing file → "… not found; run `uv run chile-pepper convert`"
+  ├──► preprocessor/genotype_preprocessor.py   GenotypePreprocessor().run(datasets.genotypes)
+  │                                    → the genotypes as numbers (section 6)
   ▼
-datasets/loader.py       DatasetLoader(folder).load_all()
-                         → Datasets(phenotypes=…, genotypes=…)
-                         every value as text; a missing file → "… not found; run `uv run chile-pepper convert`"
+datasets/csv_writer.py   CsvWriter.write("preprocessed_genotypes.csv", preprocessed)
+                         → PROCESSED_DATA_DIR/preprocessed_genotypes.csv, replaced on every run
 ```
 
 Output:
@@ -131,13 +135,17 @@ Output:
 loading
   phenotypes.csv      126 rows × 5 columns
   genotypes.csv     44736 rows × 137 columns
+preprocessing genotypes
+  preprocessed_genotypes.csv  42752 SNPs × 130 columns
 ```
 
-**Next for `analyze`:** call `GenotypePreprocessor().run(datasets.genotypes)` after loading, and print what each step dropped.
+`preprocessed_genotypes.csv` has one row per SNP: `rs#`, `alleles`, `chrom`, `pos`, then one column per variety holding 2, 1 or 0. Load it with `pd.read_csv(path, encoding="utf-8-sig")` to get the numbers back as numbers.
+
+**Next for `analyze`:** print what each preprocessing step dropped.
 
 ## 6. Preprocessing the genotypes
 
-`GenotypePreprocessor.run(genotypes)` passes the table through each step in `GenotypePreprocessor.steps`, each step receiving what the one before it returned. Nothing is saved: the result is returned.
+`GenotypePreprocessor.run(genotypes)` passes the table through each step in `GenotypePreprocessor.steps`, each step receiving what the one before it returned. The preprocessor saves nothing: it returns the result, and `analyze` writes it to `preprocessed_genotypes.csv`.
 
 | # | Step | Does | Real data |
 |---|---|---|---|
@@ -210,7 +218,7 @@ These hold everywhere; new code should follow them.
 1. **Only `cli/` reads `config`.** Everything else is given its paths and tables as arguments.
 2. **Nothing changes what it is given.** Functions and steps return new values; no input is modified. Every step has a "the table it is given is not changed" test.
 3. **Stages never import each other.** They share only `datasets/`.
-4. **Files are written through `CsvWriter`, which only takes a file name.** It knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Only the parser writes pipeline files; later stages return their results rather than saving them.
+4. **Files are written through `CsvWriter`, which only takes a file name.** It knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Stages return their results rather than saving them; the command that runs them decides what is written (the parser for the converted files, `analyze` for `preprocessed_genotypes.csv`).
 5. **Names come from one place.** File names from `Dataset`, genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`. Both enums are plain `Enum`s: use `.value` where the text is needed (e.g. `folder / Dataset.GENOTYPES.value`).
 6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
 7. **Tests mirror `src/`**, one folder per package.
@@ -243,3 +251,4 @@ These hold everywhere; new code should follow them.
 | 2026-09-26 | `convert`: the workbook to exact CSV copies |
 | 2026-09-27 | `Dataset`, `DatasetLoader`; `analyze` loads the CSV files; preprocessor steps 1–4 |
 | 2026-09-28 | `CsvWriter` moved to `datasets/`; takes a file name instead of a `Dataset`, and can keep the index |
+| 2026-10-12 | `analyze` preprocesses the genotypes and saves them to `preprocessed_genotypes.csv` |
