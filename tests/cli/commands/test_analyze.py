@@ -1,5 +1,7 @@
-"""The analyze command: runs the analysis on the converted files. For now, it loads them and preprocesses the genotypes."""
 
+"""The analyze command: loads the converted files, preprocesses the genotypes and calculates IBS similarity."""
+
+import numpy as np
 import pandas as pd
 from typer.testing import CliRunner
 
@@ -15,8 +17,48 @@ def test_analyze_loads_every_dataset():
     result = runner.invoke(app, ["analyze"])
 
     assert result.exit_code == 0
-    assert "phenotypes.csv        4 rows × 5 columns" in result.output
-    assert "genotypes.csv         4 rows × 15 columns" in result.output
+
+    lines = result.output.splitlines()
+
+    assert any(
+        "phenotypes.csv" in line and "4 rows × 5 columns" in line
+        for line in lines
+    )
+
+    assert any(
+        "genotypes.csv" in line and "4 rows × 15 columns" in line
+        for line in lines
+    )
+
+
+def test_analyze_creates_similarity_matrix():
+    """Verify that analyze generates and saves the IBS matrix."""
+    runner.invoke(app, ["convert"])
+
+    result = runner.invoke(app, ["analyze"])
+
+    assert result.exit_code == 0
+    assert "calculating IBS similarity" in result.output
+
+    # Check that the CSV was created
+    output = config.PROCESSED_DATA_DIR / "ibs_similarity.csv"
+    assert output.is_file()
+
+    # Load the saved similarity matrix
+    similarity = pd.read_csv(output, index_col=0)
+
+    # The test dataset has four varieties
+    assert similarity.shape == (4, 4)
+
+    # Row and column labels must match
+    assert similarity.index.tolist() == similarity.columns.tolist()
+
+    matrix = similarity.to_numpy()
+
+    # Verify mathematical properties
+    assert np.allclose(matrix, matrix.T)
+    assert np.allclose(np.diag(matrix), 1.0)
+    assert np.all((matrix >= 0) & (matrix <= 1))
 
 
 def test_analyze_saves_the_preprocessed_genotypes():

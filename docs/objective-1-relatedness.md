@@ -4,9 +4,12 @@ What Objective 1 asks, and what each of its methods and outputs means, with a sm
 
 > **Research question:** How genetically similar or different are the chile pepper varieties based on SNP markers?
 >
-> **Methods:** genetic distance matrix, hierarchical clustering, PCA visualization
+> **Methods:** Identity-by-State (IBS) similarity matrix, genetic distance matrix, hierarchical clustering, PCA visualization
 >
-> **Output:** dendrogram, PCA plot
+> **Outputs:** IBS similarity matrix (`ibs_similarity.csv`), genetic distance matrix, dendrogram, PCA plot
+>
+> **Status:** IBS similarity is implemented and tested. Genetic distance matrix, hierarchical clustering, and PCA are planned.
+
 
 ## A tiny example
 
@@ -24,9 +27,53 @@ Pepper D     AA     TT     CC     AG     AA
 
 Which peppers have nearly the same DNA (close relatives), and which have very different DNA (distant)? "SNP markers" are the DNA spots being compared.
 
-## Method 1: genetic distance matrix
+## Method 1: IBS similarity and genetic distance matrix
 
-**Compare every pair and count how different they are.** Count how many DNA letters differ across all spots, then divide by the total number of letters (2 per spot × 5 spots = 10). That gives a score from 0 (identical) to 1 (completely different):
+### IBS similarity (implemented)
+
+Identity-by-State (IBS) similarity measures how genetically similar two chile pepper varieties are based on their SNP genotypes.
+
+The analysis uses the 42,752 SNPs retained by the existing genotype preprocessor. All 126 varieties are compared against each other, producing a 126 × 126 similarity matrix.
+
+The preprocessor encodes genotypes as 2 (both common), 1 (both rare), and 0 (mixed). Before calculating IBS, `IbsSimilarity` converts these values to allele-copy counts: 2 (both common), 0 (both rare), and 1 (mixed).
+
+For each pair of varieties, IBS similarity is calculated as:
+
+$$
+IBS(A,B) = 1 - \frac{\sum_{k=1}^{m}|A_k-B_k|}{2m}
+$$
+
+Where:
+
+- `A_k` is the allele-copy count for variety A at SNP k.
+- `B_k` is the allele-copy count for variety B at SNP k.
+- `m` is the number of retained SNPs (42,752 for the real dataset).
+- `2m` is the maximum possible number of allele-copy differences.
+
+The resulting similarity score ranges from 0 to 1:
+
+- **1.0:** Identical genotypes across the retained SNPs.
+- **0.0:** Opposite homozygous genotypes at every retained SNP.
+- **Values closer to 1:** Greater genetic similarity.
+
+The similarity matrix is saved to `storage/data/processed/ibs_similarity.csv` when running `uv run chile-pepper analyze`.
+
+The current implementation does not apply minor allele frequency (MAF) filtering or transpose the SNP table.
+
+
+### Genetic distance (planned)
+
+Genetic distance measures how different two chile pepper varieties are based on their SNP genotypes. Unlike IBS similarity, where higher values indicate greater similarity, genetic distance uses lower values to indicate greater similarity.
+
+Because our IBS similarity calculation already measures shared allele copies, genetic distance can be calculated directly from the similarity matrix:
+
+$$
+D(A,B) = 1 - IBS(A,B)
+$$
+
+A genetic distance of 0 means two varieties have identical genotypes across the retained SNPs, while a distance of 1 means they have opposite homozygous genotypes at every retained SNP.
+
+The following example compares four peppers across five SNPs. Each pair's allele-copy differences are added together and divided by the maximum possible number of differences (2 copies × 5 SNPs = 10).
 
 ```
         A     B     C     D
@@ -38,7 +85,28 @@ D     0.9   0.8   0.1    0
 
 For example, A and B differ only at spot 5 (`GG` vs `AG`): 1 letter out of 10, so 0.1. They are very similar. A and C differ at every letter, so 1.0.
 
-For the real data this table is **126 × 126**: a similarity score for every pair of peppers.
+For the real dataset, the genetic distance matrix will also be 126 × 126, representing the genetic differences between every pair of chile pepper varieties. It can be calculated by subtracting each value in `ibs_similarity.csv` from 1.
+
+The IBS similarity matrix is already implemented and saved by `analyze`. Generating and saving the genetic distance matrix is planned for a future stage.
+
+### Results from the real dataset
+
+The IBS similarity calculation compared all 126 chile pepper varieties using 42,752 SNP markers retained after preprocessing. This produced a symmetric 126 × 126 similarity matrix containing 7,875 unique variety pairs, excluding self-comparisons.
+
+The analysis identified the following pairs:
+
+| Comparison | Variety 1 | Variety 2 | IBS similarity | Genetic distance |
+|---|---|---|---|---|
+| Most similar | GBS924 | GBS925 | 0.990983 | 0.009017 |
+| Least similar | GBS301 | GBS359 | 0.570079 | 0.429921 |
+
+**Most similar pair:** GBS924 and GBS925 have an IBS similarity of approximately 99.10%. Their SNP genotypes are highly similar, suggesting that these varieties may be closely genetically related.
+
+**Least similar pair:** GBS301 and GBS359 have an IBS similarity of approximately 57.01%. Their genetic distance of 0.429921 indicates substantially greater differences across the analyzed SNPs.
+
+These similarity percentages describe allele-copy similarity across the retained SNP markers, not overall whole-genome DNA identity.
+
+The similarity matrix is stored in `storage/data/processed/ibs_similarity.csv`. These results provide the foundation for hierarchical clustering and PCA, which will be implemented in later stages.
 
 ## Method 2: hierarchical clustering
 
