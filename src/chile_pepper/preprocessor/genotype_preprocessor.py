@@ -20,12 +20,13 @@ class GenotypePreprocessor:
         DropUnusedColumns(),
         CategorizeGenotypes(),
         DropUnusableSnps(),
-        # the group's encoding for now. It might become {BOTH_COMMON: 2, BOTH_RARE: 0, MIXED: 1}
-        # in future: counting copies of the common letter (see docs/genotype-encoding.md)
+        # Count copies of the common allele for each SNP.
+        # This encoding supports IBS similarity and genetic distance calculations.
+        # See docs/genotype-encoding.md.
         EncodeGenotypes({
             GenotypeCategory.BOTH_COMMON: 2,
-            GenotypeCategory.BOTH_RARE: 1,
-            GenotypeCategory.MIXED: 0,
+            GenotypeCategory.BOTH_RARE: 0,
+            GenotypeCategory.MIXED: 1,
         }),
     )
 

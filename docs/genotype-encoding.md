@@ -41,6 +41,25 @@ For a `G/A` spot:
 
 Both use the fact that the common letter is listed first. They differ only in where the mixed genotype goes.
 
+
+### Selected encoding: Option 2
+
+The project now uses **Option 2: counting copies of the common allele** as the standard genotype encoding.
+
+The `GenotypePreprocessor` applies the following mapping:
+
+| Genotype category | Encoded value |
+|---|---|
+| `BOTH_COMMON` | 2 |
+| `MIXED` | 1 |
+| `BOTH_RARE` | 0 |
+
+This encoding preserves the number of allele-copy differences between genotypes. A heterozygous genotype differs from either homozygous genotype by one allele copy, while opposite homozygous genotypes differ by two.
+
+The encoded values are used directly by `IbsSimilarity` to calculate genetic similarity. No additional genotype conversion is performed in the relatedness module.
+
+Option 1 is retained in this document for comparison but is no longer used by the main preprocessing pipeline.
+
 ## 4. The key difference: how far apart genotypes end up
 
 Distances are built from the gaps between these numbers. Compare each gap with how many letters really differ:

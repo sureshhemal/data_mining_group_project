@@ -142,7 +142,7 @@ cli/commands/analyze.py  CsvWriter(folder).write("preprocessed_genotypes.csv", p
   │                      → PROCESSED_DATA_DIR/preprocessed_genotypes.csv
   ▼
 relatedness/             IbsSimilarity().run(processed)
-  │                      converts encoded values to allele-copy counts
+  │                      uses preprocessed allele-copy counts directly
   │                      calculates pairwise IBS similarity
   │                      returns a 126 × 126 DataFrame
   ▼
@@ -206,27 +206,27 @@ Set in `GenotypePreprocessor.steps`:
 ```python
 EncodeGenotypes({
     GenotypeCategory.BOTH_COMMON: 2,
-    GenotypeCategory.BOTH_RARE: 1,
-    GenotypeCategory.MIXED: 0,
+    GenotypeCategory.BOTH_RARE: 0,
+    GenotypeCategory.MIXED: 1,
 })
 ```
 
-The group's choice for now; it may become counting, `{BOTH_COMMON: 2, BOTH_RARE: 0, MIXED: 1}`. See [genotype-encoding.md](genotype-encoding.md).
+The preprocessor uses allele-copy counting, where each genotype is represented by the number of copies of the common allele. This encoding preserves genetic differences between homozygous and heterozygous genotypes and can be used directly for IBS similarity calculations. See genotype-encoding.md.
 
 
 ### Using the preprocessed genotypes for IBS similarity
 
 The `analyze` command now runs the existing four preprocessing steps before calculating genetic similarity. On the real dataset, preprocessing reduces the number of SNPs from 44,736 to 42,752 while retaining all 126 varieties.
 
-The preprocessor uses the group's existing genotype encoding:
+The preprocessor counts copies of the common allele (see [The encoding](#the-encoding)):
 
-| Category | Preprocessor value | IBS allele-copy count |
-|---|---|---|
-| `BOTH_COMMON` | 2 | 2 |
-| `BOTH_RARE` | 1 | 0 |
-| `MIXED` | 0 | 1 |
+| Category | Encoded value |
+|---|---|
+| `BOTH_COMMON` | 2 |
+| `BOTH_RARE` | 0 |
+| `MIXED` | 1 |
 
-`IbsSimilarity` converts the preprocessed values into allele-copy counts internally. This allows the genetic differences to reflect the number of differing allele copies without modifying the existing preprocessor.
+`IbsSimilarity` uses the numerical genotype values produced by GenotypePreprocessor directly. All genotype encoding takes place during preprocessing, while the IBS class is responsible only for calculating pairwise genetic similarity.
 
 For each pair of varieties, IBS similarity is calculated as:
 
@@ -265,9 +265,9 @@ S_2     C/T     1     20   both rare    mixed   both common
 rs#     alleles chrom pos  GBS001       GBS002  GBS003
 S_2     C/T     1     20   both rare    mixed   both common
 
-4. EncodeGenotypes                        both common 2, both rare 1, mixed 0
+4. EncodeGenotypes                        both common 2, mixed 1, both rare 0
 rs#     alleles chrom pos  GBS001  GBS002  GBS003
-S_2     C/T     1     20   1       0       2
+S_2     C/T     1     20   0       1       2
 ```
 
 ## 7. Design rules
@@ -312,3 +312,4 @@ These hold everywhere; new code should follow them.
 | 2026-09-28 | `CsvWriter` moved to `datasets/`; takes a file name instead of a `Dataset`, and can keep the index |
 | 2026-10-12 | `analyze` preprocesses the genotypes and saves them to `preprocessed_genotypes.csv` |
 | 2026-10-14 | `IbsSimilarity` calculates pairwise IBS similarity; `analyze` saves the 126 × 126 matrix as `ibs_similarity.csv` |
+| 2026-10-14 | The preprocessor counts copies of the common allele (both common 2, mixed 1, both rare 0); `IbsSimilarity` uses those values directly |

@@ -35,7 +35,13 @@ Identity-by-State (IBS) similarity measures how genetically similar two chile pe
 
 The analysis uses the 42,752 SNPs retained by the existing genotype preprocessor. All 126 varieties are compared against each other, producing a 126 × 126 similarity matrix.
 
-The preprocessor encodes genotypes as 2 (both common), 1 (both rare), and 0 (mixed). Before calculating IBS, `IbsSimilarity` converts these values to allele-copy counts: 2 (both common), 0 (both rare), and 1 (mixed).
+The `GenotypePreprocessor` converts genotypes directly into numerical values by counting copies of the common allele at each SNP:
+
+- **2:** Both alleles are common (homozygous).
+- **1:** One common and one rare allele (heterozygous).
+- **0:** Both alleles are rare (homozygous).
+
+`IbsSimilarity` uses these preprocessed values directly to calculate pairwise genetic similarity. No additional genotype encoding occurs during the IBS calculation.
 
 For each pair of varieties, IBS similarity is calculated as:
 

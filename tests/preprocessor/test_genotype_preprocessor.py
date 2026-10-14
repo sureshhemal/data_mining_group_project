@@ -41,15 +41,17 @@ def test_run_gives_every_usable_snp_as_numbers():
 
     assert list(result.columns) == ["alleles", "chrom", "pos", *varieties]
     assert "SCM002812.1_12419" not in result.index  # GBS011 is NN there
-    assert result.loc["SCM002812.1_13303", varieties].tolist() == [0, 2, 2, 1]  # C/T: CT, CC, CC, TT
-    assert result.loc["SCM002813.1_5120", varieties].tolist() == [0, 2, 1, 2]  # C/G: GC, CC, GG, CC
+    assert result.loc["SCM002812.1_13303", varieties].tolist() == [1, 2, 2, 0]  # C/T: CT, CC, CC, TT
+    assert result.loc["SCM002813.1_5120", varieties].tolist() == [1, 2, 0, 2]  # C/G: GC, CC, GG, CC
 
 
-def test_the_encoding_is_the_groups_for_now():
+def test_the_encoding_counts_common_alleles():
     encoder = GenotypePreprocessor.steps[-1]
 
     assert encoder.numbers == {
-        GenotypeCategory.BOTH_COMMON: 2, GenotypeCategory.BOTH_RARE: 1, GenotypeCategory.MIXED: 0,
+        GenotypeCategory.BOTH_COMMON: 2,
+        GenotypeCategory.BOTH_RARE: 0,
+        GenotypeCategory.MIXED: 1,
     }
 
 
