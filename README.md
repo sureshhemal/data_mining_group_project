@@ -78,7 +78,7 @@ Reads the workbook at `RAW_DATA_FILE` and writes `phenotypes.csv` and `genotypes
 uv run chile-pepper analyze
 ```
 
-Runs the analysis on the converted CSV files. For now it loads them, preprocesses the genotypes (see [docs/how-it-works.md](docs/how-it-works.md#6-preprocessing-the-genotypes)) and writes the result to `preprocessed_genotypes.csv` in `PROCESSED_DATA_DIR`, replacing it on every run. Each stage of the project is added to this same command as it is built.
+Runs the analysis on the converted CSV files. For now it loads them, preprocesses the genotypes (see [docs/how-it-works.md](docs/how-it-works.md#6-preprocessing-the-genotypes)) and writes them to `preprocessed_genotypes.csv`, then calculates how genetically similar each pair of varieties is and writes the 126 × 126 matrix to `ibs_similarity.csv`. Both files go to `PROCESSED_DATA_DIR` and are replaced on every run. Each stage of the project is added to this same command as it is built.
 
 ### 3. Notebooks
 

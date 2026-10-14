@@ -17,10 +17,10 @@ phenotypes.csv, genotypes.csv          exact copies of sheets S1 and S2
    ▼
 load ──► preprocess genotypes ──► IBS similarity ──► clustering/PCA
  ✅              ✅                      ✅                 ⏳
-                                         │
-                                         ▼
-                                ibs_similarity.csv
-                                 126 × 126 matrix
+                 │                       │
+                 ▼                       ▼
+     preprocessed_genotypes.csv   ibs_similarity.csv
+       42,752 SNPs × 130 columns    126 × 126 matrix
 
 Objective 2: prediction ⏳
 Objective 3: important SNPs ⏳
@@ -32,7 +32,7 @@ Objective 3: important SNPs ⏳
 |---|---|---|
 | Convert the workbook to CSV | ✅ | `parser/`, command `convert` |
 | Load the CSV files | ✅ | `datasets/`, command `analyze` |
-| Preprocess the genotypes | ✅ steps 1–4, integrated into `analyze`; ⏳ rare SNPs and transpose | `preprocessor/` |
+| Preprocess the genotypes | ✅ steps 1–4, run and saved by `analyze`; ⏳ rare SNPs and transpose | `preprocessor/`, command `analyze` |
 | Objective 1: relatedness | ✅ IBS similarity matrix; ⏳ clustering and PCA | `relatedness/`, command `analyze` |
 | Objective 2: predict carotene | ⏳ | |
 | Objective 3: important SNPs | ⏳ | |
@@ -83,8 +83,7 @@ parser/, datasets/, …         never read config: they work with whatever paths
 | Setting | Default | Used by |
 |---|---|---|
 | `RAW_DATA_FILE` | `storage/data/raw/Supplementary_file_Revised.xlsx` | `convert` |
-| `PROCESSED_DATA_DIR` | `storage/data/processed` | `convert` (writes), `analyze` (reads, and writes `preprocessed_genotypes.csv`) |
-| `PROCESSED_DATA_DIR` | `storage/data/processed` | `convert` (writes), `analyze` (reads and writes) |
+| `PROCESSED_DATA_DIR` | `storage/data/processed` | `convert` (writes), `analyze` (reads, and writes `preprocessed_genotypes.csv` and `ibs_similarity.csv`) |
 
 Tests never use your `.env`: `tests/conftest.py` points every setting at `tests/fixtures/` or a temporary folder.
 
@@ -121,24 +120,26 @@ converting Supplementary_file_Revised.xlsx
 
 ## 5. Trace: `uv run chile-pepper analyze`
 
-The one command that runs the analysis. It loads the converted CSV files, preprocesses the genotypes, calculates pairwise IBS similarity, and saves the resulting similarity matrix. Additional analysis stages will be added as the project develops.
-The one command that runs the analysis. It grows as stages are added; today it loads the CSV files, preprocesses the genotypes and saves the result.
+The one command that runs the analysis. It grows as stages are added; today it loads the CSV files, preprocesses the genotypes and saves them, then calculates pairwise IBS similarity and saves the matrix.
 
 ```
 cli/main.py              analyze()
   │                      config.PROCESSED_DATA_DIR
   ▼
 cli/commands/analyze.py  Analyze(folder).run()
-  │                      run() calls each stage in order
+  │                      run() calls each stage in order: _load(), _preprocess(), _similarity()
   ▼
 datasets/loader.py       DatasetLoader(folder).load_all()
   │                      → Datasets(phenotypes=…, genotypes=…)
-  │                      every value as text
+  │                      every value as text; a missing file → "… not found; run `uv run chile-pepper convert`"
   ▼
 preprocessor/            GenotypePreprocessor().run(datasets.genotypes)
   │                      removes unused columns and unusable SNPs
-  │                      categorizes and encodes genotypes
+  │                      categorizes and encodes genotypes (section 6)
   │                      44,736 SNPs → 42,752 SNPs
+  ▼
+cli/commands/analyze.py  CsvWriter(folder).write("preprocessed_genotypes.csv", preprocessed)
+  │                      → PROCESSED_DATA_DIR/preprocessed_genotypes.csv
   ▼
 relatedness/             IbsSimilarity().run(processed)
   │                      converts encoded values to allele-copy counts
@@ -160,13 +161,18 @@ loading
   phenotypes.csv      126 rows × 5 columns
   genotypes.csv     44736 rows × 137 columns
 preprocessing genotypes
-  SNPs: 44736 → 42752
+  preprocessed_genotypes.csv  42752 SNPs × 130 columns
 calculating IBS similarity
   ibs_similarity.csv: 126 × 126
-  saved to storage/data/processed/ibs_similarity.csv
+  saved to <PROCESSED_DATA_DIR>/ibs_similarity.csv
 ```
 
-**Next for `analyze`:** call `GenotypePreprocessor().run(datasets.genotypes)` after loading, and print what each step dropped.
+Both files are replaced on every run.
+
+- `preprocessed_genotypes.csv` has one row per SNP: `rs#`, `alleles`, `chrom`, `pos`, then one column per variety holding 2, 1 or 0. Load it with `pd.read_csv(path, encoding="utf-8-sig")` to get the numbers back as numbers.
+- `ibs_similarity.csv` has one row and one column per variety; the row labels are in the `GBS id` column.
+
+**Next for `analyze`:** print what each preprocessing step dropped.
 
 ## 6. Preprocessing the genotypes
 
@@ -271,8 +277,7 @@ These hold everywhere; new code should follow them.
 1. **Only `cli/` reads `config`.** Everything else is given its paths and tables as arguments.
 2. **Nothing changes what it is given.** Functions and steps return new values; no input is modified. Every step has a "the table it is given is not changed" test.
 3. **Stages never import each other.** They share only `datasets/`.
-4. **Separate calculations from file writing.** CSV files are written through `CsvWriter`, which accepts a file name rather than a `Dataset` member. The parser passes `Dataset.X.value` for the converted datasets (`phenotypes.csv` and `genotypes.csv`). Analysis stages such as `IbsSimilarity` return their results without writing files. The `Analyze` command is responsible for saving generated outputs such as `ibs_similarity.csv`. Use `keep_index=True` when row labels, such as variety IDs, need to be preserved. Figures may be saved by commands or notebooks.
-4. **Files are written through `CsvWriter`, which only takes a file name.** It knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Stages return their results rather than saving them; the command that runs them decides what is written (the parser for the converted files, `analyze` for `preprocessed_genotypes.csv`).
+4. **Separate calculations from file writing.** Stages such as `GenotypePreprocessor` and `IbsSimilarity` return their results without writing files; the command that runs them decides what is written (the parser for the converted files, `analyze` for `preprocessed_genotypes.csv` and `ibs_similarity.csv`). Files are written through `CsvWriter`, which only takes a file name and knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Figures may be saved by commands or notebooks.
 5. **Names come from one place.** File names from `Dataset`, genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`. Both enums are plain `Enum`s: use `.value` where the text is needed (e.g. `folder / Dataset.GENOTYPES.value`).
 6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
 7. **Tests mirror `src/`**, one folder per package.
@@ -300,12 +305,10 @@ These hold everywhere; new code should follow them.
 
 ## Log
 
-## Log
-
 | Date | Change |
 |---|---|
 | 2026-09-26 | `convert`: the workbook to exact CSV copies |
 | 2026-09-27 | `Dataset`, `DatasetLoader`; `analyze` loads the CSV files; preprocessor steps 1–4 |
 | 2026-09-28 | `CsvWriter` moved to `datasets/`; takes a file name instead of a `Dataset`, and can keep the index |
-| 2026-10-14 | Integrated genotype preprocessing into `analyze`; added `IbsSimilarity` to calculate pairwise IBS similarity and save the 126 × 126 matrix as `ibs_similarity.csv`; added unit and integration tests |
 | 2026-10-12 | `analyze` preprocesses the genotypes and saves them to `preprocessed_genotypes.csv` |
+| 2026-10-14 | `IbsSimilarity` calculates pairwise IBS similarity; `analyze` saves the 126 × 126 matrix as `ibs_similarity.csv` |

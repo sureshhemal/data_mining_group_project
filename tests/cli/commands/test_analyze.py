@@ -1,10 +1,7 @@
 
-"""Tests for the analyze command, including IBS similarity output."""
+"""The analyze command: loads the converted files, preprocesses the genotypes and calculates IBS similarity."""
 
 import numpy as np
-import pandas as pd
-"""The analyze command: runs the analysis on the converted files. For now, it loads them and preprocesses the genotypes."""
-
 import pandas as pd
 from typer.testing import CliRunner
 
