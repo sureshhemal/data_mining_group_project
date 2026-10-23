@@ -30,7 +30,7 @@ In our project:
 
 A quick look at our data suggests **3 big families**: the named NuMex varieties, the `NMCA` accessions, and the `20C` breeding lines.
 
-More: [objective-1-relatedness.md](objective-1-relatedness.md).
+More: [IBS similarity](analyzer/relatedness/ibs-similarity.md), [k-means](analyzer/clustering/k-means.md).
 
 ## Goal 2: Guess the blood test from the photo
 
@@ -66,7 +66,7 @@ So in Goal 3 we must ask: **is this SNP really linked to carotene, or does it ju
 | drop rare SNPs (planned) | ignore features everyone has (two eyes) or only one person has (a scar) |
 | encode as numbers | write each feature as a score the computer can compare |
 
-More: [how-it-works.md](how-it-works.md#6-preprocessing-the-genotypes), [missing-values.md](missing-values.md), [genotype-encoding.md](genotype-encoding.md).
+More: [drop unused columns](analyzer/preprocessor/drop-unused-columns.md), [drop unusable SNPs](analyzer/preprocessor/drop-unusable-snps.md), [encode genotypes](analyzer/preprocessor/encode-genotypes.md).
 
 ## In one line
 

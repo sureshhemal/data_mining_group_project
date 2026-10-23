@@ -1,13 +1,19 @@
-"""The analyze command: loads the converted files, preprocesses the genotypes and calculates IBS similarity."""
+"""The analyze command: loads the converted files, preprocesses the genotypes, then IBS similarity and clustering."""
 
 import numpy as np
 import pandas as pd
+import pytest
 from typer.testing import CliRunner
 
 from chile_pepper import config
 from chile_pepper.cli.main import app
 
 runner = CliRunner()
+
+
+@pytest.fixture(autouse=True)
+def cluster_counts_for_four_varieties(monkeypatch):
+    monkeypatch.setattr('chile_pepper.cli.pipeline.clustering.CLUSTER_COUNTS', range(2, 4))
 
 
 def test_analyze_loads_every_dataset():
@@ -67,6 +73,17 @@ def test_analyze_saves_the_preprocessed_genotypes():
     # C/T: CT, CC, CC, TT
     assert saved.loc['SCM002812.1_13303', ['GBS001', 'GBS002', 'GBS010', 'GBS011']].tolist() == [1, 2, 2, 0]
     assert f'preprocessed_genotypes.csv {len(saved):6d} rows × 8 columns' in result.output
+
+
+def test_analyze_saves_the_k_means_clusters_for_each_k():
+    runner.invoke(app, ['convert'])
+
+    result = runner.invoke(app, ['analyze'])
+
+    assert result.exit_code == 0
+    assert 'clustering into 2 clusters' in result.output
+    assert (config.PROCESSED_DATA_DIR / 'k_means_clusters_k2.csv').is_file()
+    assert (config.PROCESSED_DATA_DIR / 'k_means_clusters_k3.csv').is_file()
 
 
 def test_analyze_before_convert_says_to_convert_first():
