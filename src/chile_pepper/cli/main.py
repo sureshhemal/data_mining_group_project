@@ -1,5 +1,3 @@
-"""The terminal app: which commands it has, and what each one is given."""
-
 import typer
 
 from chile_pepper.cli.commands.analyze import Analyze
@@ -22,7 +20,7 @@ def convert(force: bool = typer.Option(False, '--force', '-f', help='Replace the
 
 @app.command()
 def analyze():
-    """Run the analysis on the converted CSV files. For now: load them and save the preprocessed genotypes."""
+    """Run the analysis on the converted CSV files."""
     Analyze().run()
 
 

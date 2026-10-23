@@ -1,5 +1,3 @@
-"""Preprocessing: the genotypes as numbers, for every objective after it."""
-
 import typer
 from pandas import DataFrame
 
@@ -9,8 +7,6 @@ from chile_pepper.preprocessor.genotype_preprocessor import GenotypePreprocessor
 
 
 class Preprocessing:
-    """Runs the GenotypePreprocessor on the loaded genotypes and saves the result."""
-
     def run(self, genotypes: DataFrame) -> DataFrame:
         typer.echo('preprocessing genotypes')
 
