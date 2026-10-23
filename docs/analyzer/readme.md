@@ -23,9 +23,13 @@ Analyze().run()                                      cli/commands/analyze.py
  │     └─ IBS similarity
  │                       → ibs_matrix
  │
- └─ 4. Clustering      Clustering().run(genotypes, ibs_matrix)
-       └─ for K = 2 … 10: k-means, UPGMA, spectral
-                         → clusters[k]['k-means'], ['UPGMA'], ['spectral']
+ ├─ 4. Clustering      Clustering().run(genotypes, ibs_matrix)
+ │     └─ for K = 2 … 10: k-means, UPGMA, spectral
+ │                       → clusters (a Clusters)
+ │
+ └─ 5. Evaluation      Evaluation().run(ibs_matrix, clusters)
+       └─ silhouette score of every method and K
+                         → silhouette scores, K × method
 ```
 
 ```python
@@ -33,7 +37,8 @@ datasets = self._load()
 
 genotypes = Preprocessing().run(datasets.genotypes)
 ibs_matrix = Relatedness().run(genotypes)
-Clustering().run(genotypes, ibs_matrix)
+clusters = Clustering().run(genotypes, ibs_matrix)
+Evaluation().run(ibs_matrix, clusters)
 ```
 
 | # | Step | Code | Saves | Page |
@@ -47,6 +52,7 @@ Clustering().run(genotypes, ibs_matrix)
 | 4.1 | k-means | `relatedness/clustering/k_means_clustering.py` | `k_means_clusters_k2.csv` … `_k10.csv` | [k-means](clustering/k-means.md) |
 | 4.2 | UPGMA | `relatedness/clustering/upgma_clustering.py` | `upgma_clusters_k2.csv` … `_k10.csv` | [UPGMA](clustering/upgma.md) |
 | 4.3 | spectral | `relatedness/clustering/spectral_graph_clustering.py` | `spectral_clusters_k2.csv` … `_k10.csv` | [spectral](clustering/spectral.md) |
+| 5 | Silhouette scores | `relatedness/clustering/silhouette_scores.py` | `silhouette_scores.csv` | [silhouette](evaluation/silhouette.md) |
 
 ## 1. Load
 
@@ -80,14 +86,17 @@ methods = [
     ('spectral', SpectralGraphClustering, ibs_matrix),
 ]
 
-clusters = {}
+clusters = Clusters()
 for k in CLUSTER_COUNTS:
     typer.echo(f'clustering into {k} clusters')
-    clusters[k] = {name: method(k).run(data).save().get() for name, method, data in methods}
+    for name, method, data in methods:
+        clusters.add(name, k, method(k).run(data).save().get())
+
+return clusters
 ```
 
 - **Adding a method** is one more line in `methods`: a class that extends `ClusteringMethod` and names its file with `Output.….for_k(self.k)`.
-- **The result** is keyed by K, then method: `clusters[3]['k-means']` is k-means at K = 3, one row per variety (`GBS id`) with its cluster number. Keying by K first suits comparing methods at the same K.
+- **The result** is a `Clusters`, holding every method's clusters for every K (below).
 - **The cluster numbers** come from `ClusteringMethod._numbered_by_size()`, shared by every method: 1 is the largest cluster, 2 the next, and so on. The labels a method gives are arbitrary, so this is what makes the same group get the same number in every method's file. At K = 3, k-means, UPGMA and spectral clustering find the same three groups, numbered 1, 2 and 3 in all three.
 - **The saved files** are one per method and K, grouped by cluster: one column per cluster, listing the GBS ids in it.
 
@@ -96,6 +105,54 @@ Methods:
 - [k-means](clustering/k-means.md): on the genotypes as coordinates. Saves `k_means_clusters_k2.csv` … `k_means_clusters_k10.csv`.
 - [UPGMA](clustering/upgma.md): hierarchical clustering with average linkage, on the distances 1 − IBS. Saves `upgma_clusters_k2.csv` … `upgma_clusters_k10.csv`.
 - [spectral](clustering/spectral.md): the varieties as a network linked by IBS, cut where the links are weakest. Saves `spectral_clusters_k2.csv` … `spectral_clusters_k10.csv`.
+
+### Clusters: every method's clusters in one place
+
+`Clustering().run()` returns a `Clusters` (`relatedness/clustering/clusters.py`). It keeps each method's clusters for each K, added with `clusters.add(method, k, table)`, and answers the questions a later step, or a developer, asks of them:
+
+| Query | Gives | Example on our data |
+|---|---|---|
+| `clusters.of('UPGMA', 3)` | each variety's cluster number, labelled by `GBS id` | GBS001 → 2, GBS002 → 2, … (126 rows) |
+| `clusters.members('UPGMA', 4, 4)` | the GBS ids in one cluster | `['GBS296', 'GBS298']`, the two varieties UPGMA splits off at K = 4 |
+| `clusters.of_variety('GBS001')` | one variety's cluster for every K and method | a table, below |
+| `clusters.methods` | the methods, in the order they were run | `['k-means', 'UPGMA', 'spectral']` |
+| `clusters.ks` | the K values | `[2, 3, …, 10]` |
+
+Where NuMex Big Jim goes:
+
+```
+   k-means  UPGMA  spectral
+K
+2        1      1         1
+3        2      2         2
+4        4      2         4
+5        3      2         2
+…
+```
+
+The numbers are each method's own, from the largest cluster down: at K = 4, Big Jim's group is k-means' 4th largest but UPGMA's 2nd.
+
+```python
+class Clusters:
+    def __init__(self):
+        self._by_method_and_k: dict[tuple[str, int], Series] = {}
+
+    def add(self, method: str, k: int, clusters: DataFrame) -> None:
+        self._by_method_and_k[method, k] = clusters[f'K={k}']
+
+    def of(self, method: str, k: int) -> Series:
+        return self._by_method_and_k[method, k]
+```
+
+- **`_by_method_and_k`**: one entry per method and K, `('UPGMA', 3)` → that column of cluster numbers. It is private: every use goes through the queries, so how it is stored can change without changing them.
+- **`add()`** keeps the `K={k}` column of the table a method returns.
+- **`members()`** picks the GBS ids whose number is the cluster asked for; **`of_variety()`** reads one variety from every `of(method, k)`; **`methods`** and **`ks`** list the keys, each once, in the order they were added.
+
+## 5. Evaluation
+
+Scores the clusters, so that K can be chosen. `Evaluation` runs `SilhouetteScores().run(ibs_matrix, clusters).save().get()`: for every method and K, the average silhouette on the distances 1 − IBS, from −1 to 1, higher meaning better separated clusters.
+
+- [silhouette](evaluation/silhouette.md): saves `silhouette_scores.csv`, 9 rows (K) × 3 columns (methods). **K = 3 scores best for every method**, at 0.4422.
 
 ## What it prints
 
@@ -131,6 +188,9 @@ clustering into 10 clusters
   saved to <PROCESSED_DATA_DIR>/upgma_clusters_k10.csv
   spectral_clusters_k10.csv     22 rows × 10 columns
   saved to <PROCESSED_DATA_DIR>/spectral_clusters_k10.csv
+scoring the clusters by silhouette
+  silhouette_scores.csv      9 rows × 3 columns
+  saved to <PROCESSED_DATA_DIR>/silhouette_scores.csv
 ```
 
 For a grouped clusters file, "rows" is the size of the largest cluster and "columns" is K.
@@ -168,6 +228,13 @@ These hold everywhere; new code should follow them.
 2. Create its class in `relatedness/clustering/`, extending `ClusteringMethod`: `class WardClustering(ClusteringMethod)`, with `output_file_name()` returning `Output.WARD_CLUSTERS.for_k(self.k)` and `run(data)` ending with `self._result = self._numbered_by_size(labels, varieties)`, so it gives one row per variety, one column `K={k}`, clusters numbered from the largest.
 3. Add one line to `methods` in `Clustering.run()`, with the data it takes: `('Ward', WardClustering, genotypes)` or `ibs_matrix`.
 4. Add its tests, and a page in `clustering/` linked from the step before it and from this page.
+
+**Add a score for the clusters** (e.g. Davies–Bouldin)
+
+1. Name its file in `Output`.
+2. Build it in `relatedness/clustering/` as a `Calculation` and `Savable`, whose `run(ibs_matrix, clusters)` reads the clusters through `clusters.methods`, `clusters.ks` and `clusters.of(method, k)`.
+3. Run it from `Evaluation.run()`, after the silhouette.
+4. Add its tests, and a page in `evaluation/`.
 
 **Add a calculation to Relatedness** (e.g. PCA)
 

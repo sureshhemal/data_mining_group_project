@@ -30,7 +30,7 @@ In our project:
 
 A quick look at our data suggests **3 big families**: the named NuMex varieties, the `NMCA` accessions, and the `20C` breeding lines.
 
-More: [IBS similarity](analyzer/relatedness/ibs-similarity.md), [k-means](analyzer/clustering/k-means.md), [UPGMA](analyzer/clustering/upgma.md), [spectral](analyzer/clustering/spectral.md).
+More: [IBS similarity](analyzer/relatedness/ibs-similarity.md), [k-means](analyzer/clustering/k-means.md), [UPGMA](analyzer/clustering/upgma.md), [spectral](analyzer/clustering/spectral.md), [silhouette](analyzer/evaluation/silhouette.md).
 
 ## Goal 2: Guess the blood test from the photo
 

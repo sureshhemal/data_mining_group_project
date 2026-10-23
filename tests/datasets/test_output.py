@@ -10,6 +10,7 @@ def test_each_output_is_its_csv_file_name():
         'K_MEANS_CLUSTERS': 'k_means_clusters.csv',
         'UPGMA_CLUSTERS': 'upgma_clusters.csv',
         'SPECTRAL_CLUSTERS': 'spectral_clusters.csv',
+        'SILHOUETTE_SCORES': 'silhouette_scores.csv',
     }
 
 

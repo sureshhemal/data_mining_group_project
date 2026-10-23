@@ -2,7 +2,7 @@
 
 What spectral clustering needs as input, what it does with it, and what it gives back.
 
-> **In the flow:** [analyzer](../readme.md) · **Previous:** [UPGMA](upgma.md)
+> **In the flow:** [analyzer](../readme.md) · **Previous:** [UPGMA](upgma.md) · **Next:** [silhouette](../evaluation/silhouette.md)
 
 Spectral clustering treats the varieties as a **network**: every variety is a node, and every pair is joined by a link as strong as their IBS. It looks for the places where the network is **most weakly connected**, and cuts it there into K pieces. To find them, it gives each variety a few new coordinates from the eigenvectors of the network (its "spectrum", hence the name), and runs k-means on those.
 
@@ -154,7 +154,7 @@ For Big Jim and Sandia: $L_{xy} = -0.9102 / \sqrt{94.38 \times 93.54} = -0.0097$
 
 - λ₁ = 0 always, with a constant eigenvector: it separates nobody.
 - An eigenvalue close to 0 would mean a cut through almost no links. Ours are all close to 1, because every pair of varieties shares at least 57% of its allele copies: there is no clean break in the network, only weaker and stronger parts.
-- The gaps after λ₃ (0.0273) and after λ₄ (0.0265) are the largest after the first, which points to K = 3, with K = 4 close behind. This "eigengap" is only a hint; K is chosen by the silhouette in a separate step.
+- The gaps after λ₃ (0.0273) and after λ₄ (0.0265) are the largest after the first, which points to K = 3, with K = 4 close behind. This "eigengap" is only a hint; K is chosen by the [silhouette](../evaluation/silhouette.md) in a separate step.
 
 **The new coordinates:** the first K eigenvectors $u_1, \ldots, u_K$, each divided by $\sqrt{d_x}$:
 
@@ -222,7 +222,7 @@ methods = [
 ]
 ```
 
-`clusters[3]['spectral']` is the table above. **The saved file** is grouped by cluster, one column per cluster listing its GBS ids:
+`clusters.of('spectral', 3)` gives this table's column back. **The saved file** is grouped by cluster, one column per cluster listing its GBS ids:
 
 ```
 clustering into 3 clusters
