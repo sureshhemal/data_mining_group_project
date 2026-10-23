@@ -7,6 +7,7 @@ class Output(StrEnum):
     K_MEANS_CLUSTERS = 'k_means_clusters.csv'
     UPGMA_CLUSTERS = 'upgma_clusters.csv'
     SPECTRAL_CLUSTERS = 'spectral_clusters.csv'
+    SILHOUETTE_SCORES = 'silhouette_scores.csv'
 
     def for_k(self, k: int) -> str:
         return self.removesuffix('.csv') + f'_k{k}.csv'

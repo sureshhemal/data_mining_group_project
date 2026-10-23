@@ -339,7 +339,7 @@ Big Jim alone adds $101.6^2 \approx 10{,}316$ to cluster 2's share.
 |---|---|---|---|---|---|---|---|---|---|
 | SSE (thousands) | 2,144 | 1,650 | 1,537 | 1,440 | 1,333 | 1,290 | 1,237 | 1,208 | 1,153 |
 
-That is why K is judged by the silhouette, in a separate step.
+That is why K is judged by the [silhouette](../evaluation/silhouette.md), in a separate step.
 
 ### The tiny example, with the equations
 
@@ -376,13 +376,14 @@ methods = [
     ('spectral', SpectralGraphClustering, ibs_matrix),
 ]
 
-clusters = {}
+clusters = Clusters()
 for k in CLUSTER_COUNTS:
     typer.echo(f'clustering into {k} clusters')
-    clusters[k] = {name: method(k).run(data).save().get() for name, method, data in methods}
+    for name, method, data in methods:
+        clusters.add(name, k, method(k).run(data).save().get())
 ```
 
-`clusters[3]['k-means']` is the table above. `run()` clusters, `save()` writes the file, and `get()` hands the table on.
+`run()` clusters, `save()` writes the file, and `get()` hands the table to `clusters`, where `clusters.of('k-means', 3)` gives it back as a column.
 
 **The saved file is grouped by cluster**, for people to read: `k_means_clusters_k3.csv` has one column per cluster, each listing the GBS ids in it. Clusters have different sizes, so the shorter columns end with empty cells:
 
@@ -403,7 +404,7 @@ clustering into 3 clusters
 
 There is one file per K: `k_means_clusters_k2.csv` … `k_means_clusters_k10.csv`.
 
-**Not included:** the **silhouette score**. Scoring is a separate step, so that every method is judged with the same ruler (1 − IBS). K-means only produces the clusters.
+**Not included:** the **silhouette score**. [Scoring](../evaluation/silhouette.md) is a separate step, so that every method is judged with the same ruler (1 − IBS). K-means only produces the clusters.
 
 ## 5. What comes with it
 

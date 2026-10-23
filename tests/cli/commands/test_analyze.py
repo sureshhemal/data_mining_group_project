@@ -1,4 +1,4 @@
-"""The analyze command: loads the converted files, preprocesses the genotypes, then IBS similarity and clustering."""
+"""The analyze command: loads the converted files, preprocesses the genotypes, then relatedness, clustering, scoring."""
 
 import numpy as np
 import pandas as pd
@@ -88,6 +88,18 @@ def test_analyze_saves_the_clusters_of_each_method_for_each_k():
     assert (config.PROCESSED_DATA_DIR / 'upgma_clusters_k3.csv').is_file()
     assert (config.PROCESSED_DATA_DIR / 'spectral_clusters_k2.csv').is_file()
     assert (config.PROCESSED_DATA_DIR / 'spectral_clusters_k3.csv').is_file()
+
+
+def test_analyze_saves_the_silhouette_score_of_each_method_for_each_k():
+    runner.invoke(app, ['convert'])
+
+    result = runner.invoke(app, ['analyze'])
+
+    assert result.exit_code == 0
+    assert 'scoring the clusters by silhouette' in result.output
+    scores = pd.read_csv(config.PROCESSED_DATA_DIR / 'silhouette_scores.csv', index_col='K', encoding='utf-8-sig')
+    assert scores.index.tolist() == [2, 3]
+    assert scores.columns.tolist() == ['k-means', 'UPGMA', 'spectral']
 
 
 def test_analyze_before_convert_says_to_convert_first():

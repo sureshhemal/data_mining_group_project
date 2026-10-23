@@ -209,7 +209,7 @@ $$
 - **K = 2 is not.** UPGMA first separates the 21 breeding lines from the rest (105 / 21), because they are the farthest group on average (0.3558). K-means splits 66 / 60.
 - **From K = 4, UPGMA splits off a few varieties** rather than another large group: 15C425 and 15C427 at K = 4, Machete at K = 5, NMCA10406 and Godfathers Pizza – 10855 at K = 6. These are varieties far from everything else, and average linkage leaves them to the last. K-means, which looks for tight groups around a centre, splits a large group in two instead (60, 25, 21, 20 at K = 4).
 
-Which K fits best is not decided here: that is the silhouette's job, in a separate step.
+Which K fits best is not decided here: that is the [silhouette](../evaluation/silhouette.md)'s job, in a separate step.
 
 ## 4. What comes out
 
@@ -233,7 +233,7 @@ methods = [
 ]
 ```
 
-`clusters[3]['UPGMA']` is the table above. **The saved file** is grouped by cluster, one column per cluster listing its GBS ids:
+`clusters.of('UPGMA', 3)` gives this table's column back. **The saved file** is grouped by cluster, one column per cluster listing its GBS ids:
 
 ```
 clustering into 3 clusters
