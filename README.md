@@ -80,7 +80,7 @@ Reads the workbook at `RAW_DATA_FILE` and writes `phenotypes.csv` and `genotypes
 uv run chile-pepper analyze
 ```
 
-Runs the analysis on the converted CSV files. For now it loads them, preprocesses the genotypes and writes them to `preprocessed_genotypes.csv`, calculates how genetically similar each pair of varieties is and writes the 126 × 126 matrix to `ibs_similarity.csv`, then clusters the varieties by k-means and by UPGMA for K = 2 … 10 and writes `k_means_clusters_k2.csv` … `_k10.csv` and `upgma_clusters_k2.csv` … `_k10.csv`. Every file goes to `PROCESSED_DATA_DIR` and is replaced on every run. How each step works is in [docs/analyzer/readme.md](docs/analyzer/readme.md). Each stage of the project is added to this same command as it is built.
+Runs the analysis on the converted CSV files. For now it loads them, preprocesses the genotypes and writes them to `preprocessed_genotypes.csv`, calculates how genetically similar each pair of varieties is and writes the 126 × 126 matrix to `ibs_similarity.csv`, then clusters the varieties by k-means, UPGMA and spectral clustering for K = 2 … 10 and writes `k_means_clusters_k2.csv` … `_k10.csv`, `upgma_clusters_k2.csv` … `_k10.csv` and `spectral_clusters_k2.csv` … `_k10.csv`. Every file goes to `PROCESSED_DATA_DIR` and is replaced on every run. How each step works is in [docs/analyzer/readme.md](docs/analyzer/readme.md). Each stage of the project is added to this same command as it is built.
 
 ### 3. Notebooks
 

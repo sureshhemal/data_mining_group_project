@@ -3,6 +3,7 @@ from pandas import DataFrame
 
 from chile_pepper.relatedness.clustering.cluster_counts import CLUSTER_COUNTS
 from chile_pepper.relatedness.clustering.k_means_clustering import KMeansClustering
+from chile_pepper.relatedness.clustering.spectral_graph_clustering import SpectralGraphClustering
 from chile_pepper.relatedness.clustering.upgma_clustering import UpgmaClustering
 
 
@@ -11,6 +12,7 @@ class Clustering:
         methods = [
             ('k-means', KMeansClustering, genotypes),
             ('UPGMA', UpgmaClustering, ibs_matrix),
+            ('spectral', SpectralGraphClustering, ibs_matrix),
         ]
 
         clusters = {}

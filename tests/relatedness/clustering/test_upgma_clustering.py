@@ -5,34 +5,26 @@ import pandas as pd
 from chile_pepper.relatedness.clustering.upgma_clustering import UpgmaClustering
 
 
-def ibs_on_a_line(*positions: int) -> pd.DataFrame:
-    """Varieties placed on a line: the farther apart two are, the less similar."""
-    varieties = [f'GBS{number:03d}' for number in range(1, len(positions) + 1)]
-    distances = [[abs(first - second) / 20 for second in positions] for first in positions]
-
-    return 1 - pd.DataFrame(distances, index=pd.Index(varieties, name='GBS id'), columns=varieties)
-
-
-def test_similar_varieties_end_up_in_the_same_cluster():
+def test_similar_varieties_end_up_in_the_same_cluster(ibs_on_a_line):
     clusters = UpgmaClustering(2).run(ibs_on_a_line(1, 2, 3, 8, 9, 10)).get()
 
     assert clusters['K=2'].tolist() in ([1, 1, 1, 2, 2, 2], [2, 2, 2, 1, 1, 1])
 
 
-def test_clusters_are_numbered_from_the_largest():
+def test_clusters_are_numbered_from_the_largest(ibs_on_a_line):
     clusters = UpgmaClustering(2).run(ibs_on_a_line(9, 1, 2, 3, 10, 4)).get()
 
     assert clusters['K=2'].tolist() == [2, 1, 1, 1, 2, 1]
 
 
-def test_one_more_cluster_splits_one_cluster_in_two():
+def test_one_more_cluster_splits_one_cluster_in_two(ibs_on_a_line):
     ibs = ibs_on_a_line(1, 2, 4, 11, 12, 20)
 
     assert UpgmaClustering(2).run(ibs).get()['K=2'].tolist() in ([1, 1, 1, 2, 2, 2], [2, 2, 2, 1, 1, 1])
     assert UpgmaClustering(3).run(ibs).get()['K=3'].tolist() == [1, 1, 1, 2, 2, 3]
 
 
-def test_one_row_per_variety_and_one_column_for_k():
+def test_one_row_per_variety_and_one_column_for_k(ibs_on_a_line):
     clusters = UpgmaClustering(3).run(ibs_on_a_line(1, 2, 5, 6, 9, 10)).get()
 
     assert clusters.index.name == 'GBS id'
@@ -40,7 +32,7 @@ def test_one_row_per_variety_and_one_column_for_k():
     assert clusters.columns.tolist() == ['K=3']
 
 
-def test_input_not_modified():
+def test_input_not_modified(ibs_on_a_line):
     ibs = ibs_on_a_line(1, 2, 3, 8, 9, 10)
     original = ibs.copy()
 

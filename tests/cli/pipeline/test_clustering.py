@@ -18,11 +18,11 @@ def test_saves_the_clusters_of_each_method_for_each_k(monkeypatch, capsys):
     clusters = Clustering().run(genotypes, ibs_matrix)
 
     assert list(clusters) == [2, 3]
-    assert list(clusters[2]) == ['k-means', 'UPGMA']
-    for method in ('k-means', 'UPGMA'):
+    assert list(clusters[2]) == ['k-means', 'UPGMA', 'spectral']
+    for method in ('k-means', 'UPGMA', 'spectral'):
         assert clusters[2][method]['K=2'].tolist() in ([1, 1, 1, 2, 2, 2], [2, 2, 2, 1, 1, 1])
 
-    for file_name in ('k_means_clusters', 'upgma_clusters'):
+    for file_name in ('k_means_clusters', 'upgma_clusters', 'spectral_clusters'):
         assert (config.PROCESSED_DATA_DIR / f'{file_name}_k2.csv').is_file()
         assert (config.PROCESSED_DATA_DIR / f'{file_name}_k3.csv').is_file()
         assert not (config.PROCESSED_DATA_DIR / f'{file_name}_k4.csv').exists()

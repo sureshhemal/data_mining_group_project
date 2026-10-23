@@ -24,8 +24,8 @@ Analyze().run()                                      cli/commands/analyze.py
  │                       → ibs_matrix
  │
  └─ 4. Clustering      Clustering().run(genotypes, ibs_matrix)
-       └─ for K = 2 … 10: k-means, UPGMA
-                         → clusters[k]['k-means'], clusters[k]['UPGMA']
+       └─ for K = 2 … 10: k-means, UPGMA, spectral
+                         → clusters[k]['k-means'], ['UPGMA'], ['spectral']
 ```
 
 ```python
@@ -46,6 +46,7 @@ Clustering().run(genotypes, ibs_matrix)
 | 3 | IBS similarity | `relatedness/ibs_similarity.py` | `ibs_similarity.csv` | [IBS similarity](relatedness/ibs-similarity.md) |
 | 4.1 | k-means | `relatedness/clustering/k_means_clustering.py` | `k_means_clusters_k2.csv` … `_k10.csv` | [k-means](clustering/k-means.md) |
 | 4.2 | UPGMA | `relatedness/clustering/upgma_clustering.py` | `upgma_clusters_k2.csv` … `_k10.csv` | [UPGMA](clustering/upgma.md) |
+| 4.3 | spectral | `relatedness/clustering/spectral_graph_clustering.py` | `spectral_clusters_k2.csv` … `_k10.csv` | [spectral](clustering/spectral.md) |
 
 ## 1. Load
 
@@ -76,6 +77,7 @@ Groups the varieties into clusters of related ones. `Clustering` runs every clus
 methods = [
     ('k-means', KMeansClustering, genotypes),
     ('UPGMA', UpgmaClustering, ibs_matrix),
+    ('spectral', SpectralGraphClustering, ibs_matrix),
 ]
 
 clusters = {}
@@ -86,13 +88,14 @@ for k in CLUSTER_COUNTS:
 
 - **Adding a method** is one more line in `methods`: a class that extends `ClusteringMethod` and names its file with `Output.….for_k(self.k)`.
 - **The result** is keyed by K, then method: `clusters[3]['k-means']` is k-means at K = 3, one row per variety (`GBS id`) with its cluster number. Keying by K first suits comparing methods at the same K.
-- **The cluster numbers** come from `ClusteringMethod._numbered_by_size()`, shared by every method: 1 is the largest cluster, 2 the next, and so on. The labels a method gives are arbitrary, so this is what makes the same group get the same number in every method's file. At K = 3, k-means and UPGMA find the same three groups, numbered 1, 2 and 3 in both.
+- **The cluster numbers** come from `ClusteringMethod._numbered_by_size()`, shared by every method: 1 is the largest cluster, 2 the next, and so on. The labels a method gives are arbitrary, so this is what makes the same group get the same number in every method's file. At K = 3, k-means, UPGMA and spectral clustering find the same three groups, numbered 1, 2 and 3 in all three.
 - **The saved files** are one per method and K, grouped by cluster: one column per cluster, listing the GBS ids in it.
 
 Methods:
 
 - [k-means](clustering/k-means.md): on the genotypes as coordinates. Saves `k_means_clusters_k2.csv` … `k_means_clusters_k10.csv`.
 - [UPGMA](clustering/upgma.md): hierarchical clustering with average linkage, on the distances 1 − IBS. Saves `upgma_clusters_k2.csv` … `upgma_clusters_k10.csv`.
+- [spectral](clustering/spectral.md): the varieties as a network linked by IBS, cut where the links are weakest. Saves `spectral_clusters_k2.csv` … `spectral_clusters_k10.csv`.
 
 ## What it prints
 
@@ -111,17 +114,23 @@ clustering into 2 clusters
   saved to <PROCESSED_DATA_DIR>/k_means_clusters_k2.csv
   upgma_clusters_k2.csv    105 rows × 2 columns
   saved to <PROCESSED_DATA_DIR>/upgma_clusters_k2.csv
+  spectral_clusters_k2.csv     66 rows × 2 columns
+  saved to <PROCESSED_DATA_DIR>/spectral_clusters_k2.csv
 clustering into 3 clusters
   k_means_clusters_k3.csv     60 rows × 3 columns
   saved to <PROCESSED_DATA_DIR>/k_means_clusters_k3.csv
   upgma_clusters_k3.csv     60 rows × 3 columns
   saved to <PROCESSED_DATA_DIR>/upgma_clusters_k3.csv
+  spectral_clusters_k3.csv     60 rows × 3 columns
+  saved to <PROCESSED_DATA_DIR>/spectral_clusters_k3.csv
 …
 clustering into 10 clusters
   k_means_clusters_k10.csv     29 rows × 10 columns
   saved to <PROCESSED_DATA_DIR>/k_means_clusters_k10.csv
   upgma_clusters_k10.csv     57 rows × 10 columns
   saved to <PROCESSED_DATA_DIR>/upgma_clusters_k10.csv
+  spectral_clusters_k10.csv     22 rows × 10 columns
+  saved to <PROCESSED_DATA_DIR>/spectral_clusters_k10.csv
 ```
 
 For a grouped clusters file, "rows" is the size of the largest cluster and "columns" is K.
