@@ -373,6 +373,7 @@ GBS002  2
 methods = [
     ('k-means', KMeansClustering, genotypes),
     ('UPGMA', UpgmaClustering, ibs_matrix),
+    ('spectral', SpectralGraphClustering, ibs_matrix),
 ]
 
 clusters = {}

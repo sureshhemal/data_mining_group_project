@@ -2,7 +2,7 @@
 
 What UPGMA needs as input, what it does with it, and what it gives back.
 
-> **In the flow:** [analyzer](../readme.md) · **Previous:** [k-means](k-means.md)
+> **In the flow:** [analyzer](../readme.md) · **Previous:** [k-means](k-means.md) · **Next:** [spectral](spectral.md)
 
 UPGMA is short for **Unweighted Pair Group Method with Arithmetic mean**: hierarchical clustering with average linkage. It does not look for K groups directly. It builds one family tree (a dendrogram) of all 126 varieties, and the K clusters are a cut through that tree.
 
@@ -229,6 +229,7 @@ GBS002  2
 methods = [
     ('k-means', KMeansClustering, genotypes),
     ('UPGMA', UpgmaClustering, ibs_matrix),
+    ('spectral', SpectralGraphClustering, ibs_matrix),
 ]
 ```
 

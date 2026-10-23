@@ -86,6 +86,8 @@ def test_analyze_saves_the_clusters_of_each_method_for_each_k():
     assert (config.PROCESSED_DATA_DIR / 'k_means_clusters_k3.csv').is_file()
     assert (config.PROCESSED_DATA_DIR / 'upgma_clusters_k2.csv').is_file()
     assert (config.PROCESSED_DATA_DIR / 'upgma_clusters_k3.csv').is_file()
+    assert (config.PROCESSED_DATA_DIR / 'spectral_clusters_k2.csv').is_file()
+    assert (config.PROCESSED_DATA_DIR / 'spectral_clusters_k3.csv').is_file()
 
 
 def test_analyze_before_convert_says_to_convert_first():
