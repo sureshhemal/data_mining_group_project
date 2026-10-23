@@ -60,8 +60,19 @@ No genotype in the real data is invalid; the category is there so a wrong file c
 ## 3. The code, line by line
 
 ```python
-chile_sample_column_names = [column for column in table.columns if column not in SNP_COLUMNS]
-chile_sample_columns_as_table = table[chile_sample_column_names]
+class CategorizeGenotypes(Step):
+    name = 'categorize'
+```
+
+- **`class CategorizeGenotypes(Step)`**: a preprocessing step. `Step` (`preprocessor/steps/step.py`) is the shape every step shares: a `name`, and `apply(table)`, which returns a new table and never changes the one it is given. `GenotypePreprocessor` calls `apply()` on each step in turn.
+- **`name = 'categorize'`**: a short label for the step.
+
+`apply()`, a few lines at a time:
+
+```python
+def apply(self, table: pd.DataFrame) -> pd.DataFrame:
+    chile_sample_column_names = [column for column in table.columns if column not in SNP_COLUMNS]
+    chile_sample_columns_as_table = table[chile_sample_column_names]
 ```
 
 - The variety columns: every column that is not one of the 4 SNP columns.
@@ -129,6 +140,23 @@ return table.assign(**categories)
 ```
 
 - Returns a new table with the variety columns replaced by their categories. The SNP columns are unchanged.
+
+The two checks `valid_alleles` uses, at the end of the class:
+
+```python
+@staticmethod
+def is_valid_allele_pair(alleles: Series) -> Series:
+    return alleles.str.fullmatch(r'[ACGT]/[ACGT]') & (alleles.str[0] != alleles.str[2:])
+
+
+@staticmethod
+def is_valid_single_allele(alleles: Series) -> Series:
+    return alleles.str.fullmatch(r'[ACGT]')
+```
+
+- **`@staticmethod`**: the check needs only `alleles`, nothing from the step itself, so it takes no `self`.
+- **`is_valid_allele_pair`**: True where `alleles` is exactly a DNA letter, a slash and a DNA letter (`fullmatch(r'[ACGT]/[ACGT]')`), **and** the two letters differ, so `G/G` is not valid.
+- **`is_valid_single_allele`**: True where `alleles` is exactly one DNA letter, as for the SNP `G` where every variety is the same.
 
 ## 4. What comes out
 

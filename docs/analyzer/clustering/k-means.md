@@ -26,12 +26,30 @@ GBS002   2    2    …
 
 **The K values to try:** 2, 3, …, 10. They come from one shared setting, `CLUSTER_COUNTS`, so every clustering method uses the same values.
 
-### The flip, line by line
+### The class
 
-In `KMeansClustering.run()`, one line makes the points:
+The code is `KMeansClustering`, in `relatedness/clustering/k_means_clustering.py`. Before `run()`:
 
 ```python
-points = genotypes.drop(columns=list(SNP_COLUMNS)).T.rename_axis('GBS id')
+class KMeansClustering(Calculation, SavableByCluster):
+    def __init__(self, k: int):
+        self.k = k
+
+    def output_file_name(self) -> str:
+        return Output.K_MEANS_CLUSTERS.for_k(self.k)
+```
+
+- **`class KMeansClustering(Calculation, SavableByCluster)`**: a calculation whose result is saved. `Calculation` asks for `run()` and gives `get()`; `SavableByCluster` asks for `output_file_name()` and gives a `save()` that writes the clusters grouped, one column per cluster.
+- **`__init__(self, k)`**: one object per K. `KMeansClustering(3)` makes 3 clusters; `Clustering` makes one for each K in `CLUSTER_COUNTS`.
+- **`output_file_name()`**: the file for this K, `k_means_clusters_k3.csv` for K = 3.
+
+### The flip, line by line
+
+The first line of `run()` makes the points:
+
+```python
+def run(self, genotypes: pd.DataFrame) -> Self:
+    points = genotypes.drop(columns=list(SNP_COLUMNS)).T.rename_axis('GBS id')
 ```
 
 It is a chain of three steps, each working on the result of the one before. Here they are on a small table of 2 SNPs and 3 varieties:

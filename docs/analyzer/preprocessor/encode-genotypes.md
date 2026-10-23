@@ -55,6 +55,14 @@ All 42,752 × 126 = 5,386,752 numbers:
 
 ## 3. The code, line by line
 
+```python
+class EncodeGenotypes(Step):
+    name = 'encode'
+```
+
+- **`class EncodeGenotypes(Step)`**: a preprocessing step. `Step` (`preprocessor/steps/step.py`) is the shape every step shares: a `name`, and `apply(table)`, which returns a new table and never changes the one it is given. `GenotypePreprocessor` calls `apply()` on each step in turn. Unlike the other steps, it takes an argument when it is made: the numbers.
+- **`name = 'encode'`**: a short label for the step.
+
 The numbers are given when the step is made, in `GenotypePreprocessor`:
 
 ```python

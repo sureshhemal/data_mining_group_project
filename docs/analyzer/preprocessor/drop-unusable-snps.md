@@ -46,6 +46,16 @@ The first SNP to go is `SCM002812.1_756857` (`A/G`): 125 varieties are fine ther
 ## 3. The code, line by line
 
 ```python
+class DropUnusableSnps(Step):
+    name = 'unusable SNPs'
+```
+
+- **`class DropUnusableSnps(Step)`**: a preprocessing step. `Step` (`preprocessor/steps/step.py`) is the shape every step shares: a `name`, and `apply(table)`, which returns a new table and never changes the one it is given. `GenotypePreprocessor` calls `apply()` on each step in turn.
+- **`name = 'unusable SNPs'`**: a short label for the step.
+
+`apply()`, and the categories it drops, defined above the class:
+
+```python
 UNUSABLE = (GenotypeCategory.MISSING, GenotypeCategory.INVALID)
 
 

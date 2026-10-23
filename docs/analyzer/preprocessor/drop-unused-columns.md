@@ -59,6 +59,16 @@ after    rs#  alleles chrom pos                                                 
 ## 3. The code, line by line
 
 ```python
+class DropUnusedColumns(Step):
+    name = 'unused columns'
+```
+
+- **`class DropUnusedColumns(Step)`**: a preprocessing step. `Step` (`preprocessor/steps/step.py`) is the shape every step shares: a `name`, and `apply(table)`, which returns a new table and never changes the one it is given. `GenotypePreprocessor` calls `apply()` on each step in turn.
+- **`name = 'unused columns'`**: a short label for the step.
+
+`apply()`, and the column list it uses, defined above the class:
+
+```python
 UNUSED_COLUMNS = ('strand', 'assembly#', 'center', 'protLSID', 'assayLSID', 'panelLSID', 'QCcode')
 
 
