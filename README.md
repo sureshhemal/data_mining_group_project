@@ -32,6 +32,14 @@ uv sync
 
 Run it again after every pull.
 
+Then, once per clone:
+
+```
+uv run nbstripout --install
+```
+
+This makes git leave out the notebooks' outputs whenever you commit them (see [Notebooks](#3-notebooks)).
+
 ### 3. Add the data
 
 ```
@@ -101,7 +109,9 @@ uv run jupyter lab
 
 **In PyCharm:** go to *Settings → Project → Python Interpreter* and select `.venv/bin/python` in this folder, which `uv sync` created. Then open a notebook and run its cells.
 
-Charts are saved to `FIGURES_DIR` as PNG files, which are not committed. Notebooks are committed **without their outputs**: run a notebook to see its charts, and clear its outputs before committing (*Clear All Outputs* in PyCharm or Jupyter, or `uv run jupyter nbconvert --clear-output --inplace notebooks/*.ipynb`).
+Charts are saved to `FIGURES_DIR` as PNG files, which are not committed. Notebooks are committed **without their outputs**: run a notebook to see its charts.
+
+Once you have run `uv run nbstripout --install`, git does this for you: on every commit it leaves out the outputs, while your own copy keeps them. `.gitattributes` tells git which files this applies to. Every pull request also runs `nbstripout --verify`, and fails if a notebook was committed with outputs. To fix that, run `uv run nbstripout notebooks/*.ipynb` and commit again.
 
 ### Tests
 

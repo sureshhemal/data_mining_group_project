@@ -23,5 +23,8 @@ jobs:
       - name: Check the formatting with ruff
         run: uv run ruff format --check
 
+      - name: Check the notebooks have no outputs
+        run: uv run nbstripout --verify notebooks/*.ipynb
+
       - name: Run the tests
         run: uv run pytest -v
