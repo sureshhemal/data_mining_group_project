@@ -52,6 +52,7 @@ Change these in `.env` if your files are somewhere else:
 |---|---|
 | `RAW_DATA_FILE` | `storage/data/raw/Supplementary_file_Revised.xlsx` |
 | `PROCESSED_DATA_DIR` | `storage/data/processed` |
+| `FIGURES_DIR` | `storage/output/figures` |
 
 Paths can be:
 
@@ -84,17 +85,13 @@ Runs the analysis on the converted CSV files. For now it loads them, preprocesse
 
 ### 3. Notebooks
 
-The analysis lives in `notebooks/`, one notebook per stage. Run them in number order, because each stage uses what the one before it produced:
+The notebooks in `notebooks/` draw the charts. They calculate nothing: they read the CSV files that `analyze` writes, so run `uv run chile-pepper analyze` first.
 
-| Notebook | Stage |
+| Notebook | Charts |
 |---|---|
-| `01_explore` | Look at the raw data |
-| `02_preprocess` | Clean and encode the data, and write `storage/data/processed/` |
-| `03_relatedness` | Objective 1: distance matrix, clustering, PCA |
-| `04_prediction` | Objective 2: predict carotene content |
-| `05_markers` | Objective 3: the most important SNPs |
-
-These notebooks are planned and not written yet.
+| `03_relatedness` | Objective 1: silhouette score by K, cluster sizes by K, and the IBS similarity grouped by cluster |
+| `04_prediction` | Objective 2: planned |
+| `05_markers` | Objective 3: planned |
 
 **In the browser:**
 
@@ -104,7 +101,7 @@ uv run jupyter lab
 
 **In PyCharm:** go to *Settings → Project → Python Interpreter* and select `.venv/bin/python` in this folder, which `uv sync` created. Then open a notebook and run its cells.
 
-Charts are saved to `storage/output/figures/`.
+Charts are saved to `FIGURES_DIR` as PNG files, which are not committed. A notebook is committed **with its outputs**, so its charts can be seen on GitHub without running it. Run it top to bottom (*Restart and run all*) before committing, and keep its outputs to charts and summary numbers: never print the raw data or the genotypes.
 
 ### Tests
 
