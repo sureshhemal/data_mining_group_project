@@ -1,5 +1,3 @@
-"""Runs the analysis, from the parsed datasets to the project's results."""
-
 import typer
 
 from chile_pepper.cli.pipeline.clustering import Clustering
@@ -12,8 +10,6 @@ from chile_pepper.datasets.loader import DatasetLoader, Datasets
 
 
 class Analyze:
-    """Loads the data, then runs each part of the pipeline in order (cli/pipeline/)."""
-
     def __init__(self):
         self.loader = DatasetLoader()
 
