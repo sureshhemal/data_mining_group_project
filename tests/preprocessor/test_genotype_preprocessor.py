@@ -27,8 +27,8 @@ class AddColumn(Step):
 
 
 def converted_genotypes():
-    ExcelParser(CsvWriter(config.PROCESSED_DATA_DIR)).parse(config.RAW_DATA_FILE)
-    return DatasetLoader(config.PROCESSED_DATA_DIR).load(Dataset.GENOTYPES)
+    ExcelParser(CsvWriter()).parse(config.RAW_DATA_FILE)
+    return DatasetLoader().load(Dataset.GENOTYPES)
 
 
 def test_the_steps_in_order():

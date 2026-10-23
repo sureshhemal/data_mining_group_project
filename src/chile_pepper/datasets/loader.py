@@ -1,11 +1,11 @@
 """Loading the files passed between the stages of the pipeline."""
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import pandas as pd
 from pandas import DataFrame
 
+from chile_pepper import config
 from chile_pepper.datasets.dataset import Dataset
 
 
@@ -22,14 +22,14 @@ class Datasets:
 
 
 class DatasetLoader:
-    """Loads each dataset from one folder, every value as the text written in the file.
+    """Loads each dataset from PROCESSED_DATA_DIR, every value as the text written in the file.
 
     Nothing is converted or treated as missing: `NA` and `NN` stay text, and so do numbers
     such as `10548` or `263.21`. Turning them into numbers is the job of whoever uses them.
     """
 
-    def __init__(self, folder: Path):
-        self.folder = folder
+    def __init__(self):
+        self.folder = config.PROCESSED_DATA_DIR
 
     def load(self, dataset: Dataset) -> DataFrame:
         path = self.folder / dataset.value

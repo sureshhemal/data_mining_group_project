@@ -65,8 +65,8 @@ def test_a_listed_column_that_is_not_there_is_skipped():
 
 
 def test_it_fits_the_converted_genotypes_file():
-    ExcelParser(CsvWriter(config.PROCESSED_DATA_DIR)).parse(config.RAW_DATA_FILE)
-    table = DatasetLoader(config.PROCESSED_DATA_DIR).load(Dataset.GENOTYPES)
+    ExcelParser(CsvWriter()).parse(config.RAW_DATA_FILE)
+    table = DatasetLoader().load(Dataset.GENOTYPES)
 
     result = DropUnusedColumns().apply(table)
 

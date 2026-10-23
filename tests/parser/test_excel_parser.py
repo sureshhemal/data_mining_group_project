@@ -12,7 +12,7 @@ from chile_pepper.parser.excel_parser import ExcelParser
 
 
 def parse():
-    return ExcelParser(CsvWriter(config.PROCESSED_DATA_DIR)).parse(config.RAW_DATA_FILE)
+    return ExcelParser(CsvWriter()).parse(config.RAW_DATA_FILE)
 
 
 def sheet_as_text(sheet_name):
@@ -46,12 +46,12 @@ def test_missing_workbook_raises_an_error_naming_it(tmp_path):
     missing = tmp_path / 'missing.xlsx'
 
     with pytest.raises(FileNotFoundError, match='The workbook is missing') as error:
-        ExcelParser(CsvWriter(tmp_path)).parse(missing)
+        ExcelParser(CsvWriter()).parse(missing)
 
     assert str(missing) in str(error.value)
 
 
 def test_outputs_are_the_files_parse_writes():
-    parser = ExcelParser(CsvWriter(config.PROCESSED_DATA_DIR))
+    parser = ExcelParser(CsvWriter())
 
     assert parser.outputs() == parser.parse(config.RAW_DATA_FILE)

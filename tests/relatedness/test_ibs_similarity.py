@@ -3,6 +3,7 @@
 import pandas as pd
 import pytest
 
+from chile_pepper import config
 from chile_pepper.relatedness.ibs_similarity import IbsSimilarity
 
 
@@ -16,7 +17,7 @@ def test_similarity_of_each_pair():
         columns=['rs#', 'alleles', 'chrom', 'pos', 'GBS001', 'GBS002', 'GBS003'],
     )
 
-    similarity = IbsSimilarity().run(genotypes)
+    similarity = IbsSimilarity().run(genotypes).get()
 
     expected = {
         ('GBS001', 'GBS001'): 1 - (abs(2 - 2) + abs(1 - 1) + abs(2 - 2)) / (2 * len(genotypes)),  # 1
@@ -47,3 +48,23 @@ def test_input_not_modified():
     IbsSimilarity().run(genotypes)
 
     pd.testing.assert_frame_equal(genotypes, original)
+
+
+def test_saves_the_matrix_labeled_by_variety():
+    genotypes = pd.DataFrame(
+        [
+            ['SNP1', 'G/A', 1, 100, 2, 2],
+            ['SNP2', 'C/T', 1, 200, 1, 2],
+        ],
+        columns=['rs#', 'alleles', 'chrom', 'pos', 'GBS001', 'GBS002'],
+    )
+
+    similarity = IbsSimilarity().run(genotypes).save().get()
+
+    path = config.PROCESSED_DATA_DIR / 'ibs_similarity.csv'
+    assert path.read_text(encoding='utf-8-sig').splitlines() == [
+        'GBS id,GBS001,GBS002',
+        'GBS001,1.0,0.75',  # 1 - (|2 - 2| + |1 - 2|) / (2 * 2)
+        'GBS002,0.75,1.0',
+    ]
+    assert similarity.loc['GBS001', 'GBS002'] == 0.75

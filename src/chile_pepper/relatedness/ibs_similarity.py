@@ -1,14 +1,18 @@
 """Calculate pairwise IBS similarity between chile pepper varieties."""
 
 from itertools import combinations
+from typing import Self
 
 import numpy as np
 import pandas as pd
 
+from chile_pepper.calculation import Calculation
+from chile_pepper.datasets.output import Output
+from chile_pepper.datasets.savable import Savable
 from chile_pepper.datasets.snp_columns import SNP_COLUMNS
 
 
-class IbsSimilarity:
+class IbsSimilarity(Calculation, Savable):
     """IBS (identity-by-state) similarity between every pair of varieties.
 
         IBS(A, B) = 1 - sum(|A_k - B_k|) / (2 * m)
@@ -21,10 +25,13 @@ class IbsSimilarity:
 
     1 means the same genotype at every SNP; 0 means opposite at every SNP (GG vs AA).
     Expects the GenotypePreprocessor's output: at least one SNP, every genotype 0, 1 or 2.
+    Returns a square matrix, one row and one column per variety, rows labeled `GBS id`.
     See docs/objective-1-relatedness.md for a worked example.
     """
 
-    def run(self, genotypes: pd.DataFrame) -> pd.DataFrame:
+    output = Output.IBS_SIMILARITY
+
+    def run(self, genotypes: pd.DataFrame) -> Self:
         varieties = [col for col in genotypes.columns if col not in SNP_COLUMNS]
 
         number_of_snps = len(genotypes)
@@ -33,7 +40,7 @@ class IbsSimilarity:
         # (1 on the diagonal) and fill in each pair below
         similarity = pd.DataFrame(
             np.eye(len(varieties)),
-            index=varieties,
+            index=pd.Index(varieties, name='GBS id'),
             columns=varieties,
         )
 
@@ -46,4 +53,6 @@ class IbsSimilarity:
             similarity.at[first, second] = score
             similarity.at[second, first] = score
 
-        return similarity
+        self._result = similarity
+
+        return self

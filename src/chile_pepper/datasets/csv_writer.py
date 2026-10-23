@@ -4,17 +4,19 @@ from pathlib import Path
 
 import pandas as pd
 
+from chile_pepper import config
+
 
 class CsvWriter:
-    """Writes tables as CSV files in one folder, creating the folder if needed.
+    """Writes tables as CSV files in PROCESSED_DATA_DIR, creating the folder if needed.
 
     It knows nothing about which files the pipeline uses: callers give each file its name,
     and `.csv` is added when the name does not end in it. The files are UTF-8 with a byte order mark, so Excel shows
     headers such as `α-carotene` correctly; pandas reads them the same as plain UTF-8.
     """
 
-    def __init__(self, folder: Path):
-        self.folder = folder
+    def __init__(self):
+        self.folder = config.PROCESSED_DATA_DIR
 
     def path(self, file_name: str) -> Path:
         """Where a file of this name is written, with `.csv` added when it is missing."""
