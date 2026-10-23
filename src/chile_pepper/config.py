@@ -23,3 +23,6 @@ RAW_DATA_FILE = _path('RAW_DATA_FILE', 'storage/data/raw/Supplementary_file_Revi
 
 # where the cleaned data files are written
 PROCESSED_DATA_DIR = _path('PROCESSED_DATA_DIR', 'storage/data/processed')
+
+# where the notebooks save their charts
+FIGURES_DIR = _path('FIGURES_DIR', 'storage/output/figures')

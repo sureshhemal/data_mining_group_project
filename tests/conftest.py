@@ -19,6 +19,7 @@ def test_environment(monkeypatch, tmp_path):
     """
     monkeypatch.setenv('RAW_DATA_FILE', str(FIXTURES_DIR / 'dataset.xlsx'))
     monkeypatch.setenv('PROCESSED_DATA_DIR', str(tmp_path / 'processed'))
+    monkeypatch.setenv('FIGURES_DIR', str(tmp_path / 'figures'))
     importlib.reload(config)
     yield
     monkeypatch.undo()
