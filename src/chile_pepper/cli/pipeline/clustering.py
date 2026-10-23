@@ -1,0 +1,19 @@
+import typer
+from pandas import DataFrame
+
+from chile_pepper.relatedness.clustering.cluster_counts import CLUSTER_COUNTS
+from chile_pepper.relatedness.clustering.k_means_clustering import KMeansClustering
+
+
+class Clustering:
+    def run(self, genotypes: DataFrame, ibs_matrix: DataFrame) -> dict[int, dict[str, DataFrame]]:
+        methods = [
+            ('k-means', KMeansClustering, genotypes),
+        ]
+
+        clusters = {}
+        for k in CLUSTER_COUNTS:
+            typer.echo(f'clustering into {k} clusters')
+            clusters[k] = {name: method(k).run(data).save().get() for name, method, data in methods}
+
+        return clusters

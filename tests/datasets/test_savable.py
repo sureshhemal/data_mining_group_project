@@ -1,4 +1,4 @@
-"""Savable: save() writes get() to the file of its output, and returns the object so get() can follow."""
+"""Savable: save() writes get() to the file output_file_name() names, and returns the object so get() can follow."""
 
 from typing import Self
 
@@ -18,21 +18,37 @@ def one_variety() -> pd.DataFrame:
 class Fixed(Savable):
     """Savable on its own: a result that is simply there, no calculation."""
 
-    output = Output.IBS_SIMILARITY
+    def output_file_name(self) -> str:
+        return Output.IBS_SIMILARITY
 
     def get(self) -> pd.DataFrame:
         return one_variety()
 
 
 class Doubled(Calculation, Savable):
-    output = Output.IBS_SIMILARITY
+    def output_file_name(self) -> str:
+        return Output.IBS_SIMILARITY
 
     def run(self, numbers: pd.DataFrame) -> Self:
         self._result = numbers * 2
         return self
 
 
-def test_save_writes_the_result_to_its_output_and_returns_the_object(capsys):
+class DoubledForK(Calculation, Savable):
+    """A file name that depends on the object, as each clustering run's does."""
+
+    def __init__(self, k: int):
+        self.k = k
+
+    def output_file_name(self) -> str:
+        return Output.K_MEANS_CLUSTERS.for_k(self.k)
+
+    def run(self, numbers: pd.DataFrame) -> Self:
+        self._result = numbers * 2
+        return self
+
+
+def test_save_writes_the_result_to_its_file_and_returns_the_object(capsys):
     savable = Fixed()
 
     assert savable.save() is savable
@@ -50,6 +66,14 @@ def test_with_a_calculation_the_whole_chain_saves_and_gives_the_result():
     assert result.loc['GBS001', 'GBS001'] == 2.0
 
 
+def test_each_object_saves_to_the_file_its_output_file_name_gives():
+    for k in [2, 3]:
+        DoubledForK(k).run(one_variety()).save()
+
+    assert (config.PROCESSED_DATA_DIR / 'k_means_clusters_k2.csv').exists()
+    assert (config.PROCESSED_DATA_DIR / 'k_means_clusters_k3.csv').exists()
+
+
 def test_without_save_nothing_is_written():
     Doubled().run(one_variety()).get()
 
@@ -61,18 +85,19 @@ def test_save_before_run_says_to_run_first():
         Doubled().save()
 
 
-def test_a_subclass_without_output_cannot_be_created():
-    class NoOutput(Calculation, Savable):
+def test_a_subclass_without_output_file_name_cannot_be_created():
+    class NoOutputFileName(Calculation, Savable):
         def run(self, numbers: pd.DataFrame) -> Self:
             return self
 
-    with pytest.raises(TypeError, match='output'):
-        NoOutput()
+    with pytest.raises(TypeError, match='output_file_name'):
+        NoOutputFileName()
 
 
 def test_savable_listed_before_calculation_cannot_be_created():
     class WrongOrder(Savable, Calculation):
-        output = Output.IBS_SIMILARITY
+        def output_file_name(self) -> str:
+            return Output.IBS_SIMILARITY
 
         def run(self, numbers: pd.DataFrame) -> Self:
             return self

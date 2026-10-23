@@ -2,6 +2,7 @@
 
 import typer
 
+from chile_pepper.cli.pipeline.clustering import Clustering
 from chile_pepper.cli.pipeline.preprocessing import Preprocessing
 from chile_pepper.cli.pipeline.relatedness import Relatedness
 from chile_pepper.datasets.dataset import Dataset
@@ -18,7 +19,8 @@ class Analyze:
         datasets = self._load()
 
         genotypes = Preprocessing().run(datasets.genotypes)
-        Relatedness().run(genotypes)
+        ibs_matrix = Relatedness().run(genotypes)
+        Clustering().run(genotypes, ibs_matrix)
 
     def _load(self) -> Datasets:
         typer.echo('loading')

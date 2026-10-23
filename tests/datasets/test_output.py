@@ -7,8 +7,15 @@ def test_each_output_is_its_csv_file_name():
     assert {output.name: output.value for output in Output} == {
         'PREPROCESSED_GENOTYPES': 'preprocessed_genotypes.csv',
         'IBS_SIMILARITY': 'ibs_similarity.csv',
+        'K_MEANS_CLUSTERS': 'k_means_clusters.csv',
     }
 
 
-def test_an_output_prints_as_its_file_name():
+def test_an_output_is_its_file_name_as_a_string():
+    assert Output.IBS_SIMILARITY == 'ibs_similarity.csv'
     assert str(Output.IBS_SIMILARITY) == 'ibs_similarity.csv'
+
+
+def test_for_k_adds_k_before_the_extension():
+    assert Output.K_MEANS_CLUSTERS.for_k(3) == 'k_means_clusters_k3.csv'
+    assert Output.K_MEANS_CLUSTERS.for_k(10) == 'k_means_clusters_k10.csv'

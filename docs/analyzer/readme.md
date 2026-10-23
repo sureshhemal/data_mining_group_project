@@ -1,0 +1,164 @@
+# How `analyze` works
+
+`uv run chile-pepper analyze` runs the analysis on the converted CSV files. It calls each step below in order, and each step takes what the one before it returns. Steps save their results to `PROCESSED_DATA_DIR`, but nothing is read back: the results are passed on in memory.
+
+This page is the map. Each step has its own page, in the same layout: what goes in, what happens (with our numbers), the code line by line, and what comes out. Each page links to the step before and after it, so they can be read in order from [loading](load/loading.md).
+
+## The flow
+
+```
+Analyze().run()                                      cli/commands/analyze.py
+ │
+ ├─ 1. Load            DatasetLoader().load_all()
+ │                       → phenotypes, genotypes (as text)
+ │
+ ├─ 2. Preprocessing   Preprocessing().run(genotypes)
+ │     ├─ drop unused columns
+ │     ├─ categorize genotypes
+ │     ├─ drop unusable SNPs
+ │     └─ encode genotypes
+ │                       → genotypes as 2, 1 or 0
+ │
+ ├─ 3. Relatedness     Relatedness().run(genotypes)
+ │     └─ IBS similarity
+ │                       → ibs_matrix
+ │
+ └─ 4. Clustering      Clustering().run(genotypes, ibs_matrix)
+       └─ for K = 2 … 10: k-means
+                         → clusters[k]['k-means']
+```
+
+```python
+datasets = self._load()
+
+genotypes = Preprocessing().run(datasets.genotypes)
+ibs_matrix = Relatedness().run(genotypes)
+Clustering().run(genotypes, ibs_matrix)
+```
+
+| # | Step | Code | Saves | Page |
+|---|---|---|---|---|
+| 1 | Load | `datasets/loader.py` | | [loading](load/loading.md) |
+| 2.1 | Drop unused columns | `preprocessor/steps/drop_unused_columns.py` | | [drop unused columns](preprocessor/drop-unused-columns.md) |
+| 2.2 | Categorize genotypes | `preprocessor/steps/categorize_genotypes.py` | | [categorize genotypes](preprocessor/categorize-genotypes.md) |
+| 2.3 | Drop unusable SNPs | `preprocessor/steps/drop_unusable_snps.py` | | [drop unusable SNPs](preprocessor/drop-unusable-snps.md) |
+| 2.4 | Encode genotypes | `preprocessor/steps/encode_genotypes.py` | `preprocessed_genotypes.csv` | [encode genotypes](preprocessor/encode-genotypes.md) |
+| 3 | IBS similarity | `relatedness/ibs_similarity.py` | `ibs_similarity.csv` | [IBS similarity](relatedness/ibs-similarity.md) |
+| 4 | k-means | `relatedness/clustering/k_means_clustering.py` | `k_means_clusters_k2.csv` … `_k10.csv` | [k-means](clustering/k-means.md) |
+
+## 1. Load
+
+Reads `phenotypes.csv` and `genotypes.csv`, the copies of the workbook's sheets made by `convert`, every value as text. If they are missing, `analyze` stops and says to run `convert` first.
+
+→ [loading](load/loading.md)
+
+## 2. Preprocessing
+
+`Preprocessing` runs `GenotypePreprocessor`, which passes the genotypes through four steps, then saves the result as `preprocessed_genotypes.csv`. 44,736 SNPs become 42,752, each genotype the copies of the common letter (2, 1 or 0).
+
+1. [drop unused columns](preprocessor/drop-unused-columns.md): 7 columns that are the same in every row
+2. [categorize genotypes](preprocessor/categorize-genotypes.md): both common, mixed, both rare, missing or invalid
+3. [drop unusable SNPs](preprocessor/drop-unusable-snps.md): every SNP with a missing or invalid genotype
+4. [encode genotypes](preprocessor/encode-genotypes.md): both common 2, mixed 1, both rare 0
+
+## 3. Relatedness
+
+Objective 1: how genetically similar the varieties are. For now it has one calculation, run as `IbsSimilarity().run(genotypes).save().get()`.
+
+- [IBS similarity](relatedness/ibs-similarity.md): for every pair of varieties, the share of allele copies they have in common, from 0 to 1. A 126 × 126 matrix, saved as `ibs_similarity.csv`.
+
+## 4. Clustering
+
+Groups the varieties into clusters of related ones. `Clustering` runs every clustering method for each K in `CLUSTER_COUNTS` (2 … 10). K is the outer loop, so all methods run for the same K together:
+
+```python
+methods = [
+    ('k-means', KMeansClustering, genotypes),
+]
+
+clusters = {}
+for k in CLUSTER_COUNTS:
+    typer.echo(f'clustering into {k} clusters')
+    clusters[k] = {name: method(k).run(data).save().get() for name, method, data in methods}
+```
+
+- **Adding a method** is one more line in `methods`: a class that takes one K, is a `Calculation` and a `SavableByCluster`, and names its file with `Output.….for_k(k)`.
+- **The result** is keyed by K, then method: `clusters[3]['k-means']` is k-means at K = 3, one row per variety (`GBS id`) with its cluster number, 1 being the largest cluster. Keying by K first suits comparing methods at the same K.
+- **The saved files** are one per method and K, grouped by cluster: one column per cluster, listing the GBS ids in it.
+
+Methods:
+
+- [k-means](clustering/k-means.md): on the genotypes as coordinates. Saves `k_means_clusters_k2.csv` … `k_means_clusters_k10.csv`.
+
+## What it prints
+
+```
+loading
+  phenotypes.csv      126 rows × 5 columns
+  genotypes.csv     44736 rows × 137 columns
+preprocessing genotypes
+  preprocessed_genotypes.csv  42752 rows × 130 columns
+  saved to <PROCESSED_DATA_DIR>/preprocessed_genotypes.csv
+calculating IBS similarity
+  ibs_similarity.csv    126 rows × 126 columns
+  saved to <PROCESSED_DATA_DIR>/ibs_similarity.csv
+clustering into 2 clusters
+  k_means_clusters_k2.csv     66 rows × 2 columns
+  saved to <PROCESSED_DATA_DIR>/k_means_clusters_k2.csv
+clustering into 3 clusters
+  k_means_clusters_k3.csv     60 rows × 3 columns
+  saved to <PROCESSED_DATA_DIR>/k_means_clusters_k3.csv
+…
+clustering into 10 clusters
+  k_means_clusters_k10.csv     29 rows × 10 columns
+  saved to <PROCESSED_DATA_DIR>/k_means_clusters_k10.csv
+```
+
+For a grouped clusters file, "rows" is the size of the largest cluster and "columns" is K.
+
+All files are replaced on every run.
+
+## Design rules
+
+These hold everywhere; new code should follow them.
+
+1. **Paths come from `config`, not from arguments.** `CsvWriter` and `DatasetLoader` use `config.PROCESSED_DATA_DIR`, and `cli/settings.py` checks `config.RAW_DATA_FILE`. Read a setting as `config.X` when it is needed, never `from chile_pepper.config import X`: the tests point every setting at a temporary folder by reloading `config`, which a copied value would miss.
+2. **Nothing changes what it is given.** Steps and calculations return new values; no input is modified. Every step and calculation has a "the table it is given is not changed" test.
+3. **Stages never import each other.** `parser/`, `preprocessor/` and `relatedness/` share only `datasets/` and `calculation.py`. `cli/` is what connects them.
+4. **Calculating and saving are separate.**
+   - A calculation extends `Calculation`: `run()` keeps the result in `self._result` and returns `self`, and `get()` returns the result.
+   - A calculation whose result is saved also lists `Savable`, after `Calculation`, and names its file in `output_file_name()`. `save()` writes `get()` to that file and returns `self`, so the pipeline writes `IbsSimilarity().run(genotypes).save().get()`; leaving out `save()` gets the result without writing a file.
+   - A clustering lists `SavableByCluster` instead: its `save()` writes the clusters grouped, one column per cluster.
+   - Files are written through `OutputSaver` and `CsvWriter`. Pass `keep_index=True` when the row labels matter, e.g. `GBS id`.
+5. **Names come from one place.** The converted files from `Dataset`, what `analyze` writes from `Output` (a `StrEnum`, so a member is its file name; `Output.X.for_k(k)` for one file per K), genotype categories from `GenotypeCategory`, the SNP columns from `SNP_COLUMNS` (every other column is a variety), and the numbers of clusters from `CLUSTER_COUNTS`.
+6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
+7. **Tests mirror `src/`**, one folder per package.
+
+## How to extend
+
+**Add a preprocessing step**
+
+1. Create `preprocessor/steps/<name>.py` with a class extending `Step`: a `name`, and `apply(table) → table` that returns a new table.
+2. Add it to `GenotypePreprocessor.steps` in the right place.
+3. Add `tests/preprocessor/steps/test_<name>.py`, including "the table it is given is not changed", and update `test_the_steps_in_order`.
+4. Add its page to `preprocessor/`, and link it from the steps before and after it and from this page.
+
+**Add a clustering method** (e.g. Ward)
+
+1. Name its file in `Output`, e.g. `WARD_CLUSTERS = 'ward_clusters.csv'`.
+2. Create its class in `relatedness/clustering/`, taking one K: `class WardClustering(Calculation, SavableByCluster)`, with `output_file_name()` returning `Output.WARD_CLUSTERS.for_k(self.k)` and `run(data)` giving one row per variety, one column `K={k}`, clusters numbered from the largest.
+3. Add one line to `methods` in `Clustering.run()`, with the data it takes: `('Ward', WardClustering, genotypes)` or `ibs_matrix`.
+4. Add its tests, and a page in `clustering/` linked from the step before it and from this page.
+
+**Add a calculation to Relatedness** (e.g. PCA)
+
+1. Build it in `relatedness/` as a `Calculation`, and list `Savable` if its result is saved.
+2. Add a method to `Relatedness` that says what it is doing and runs it, e.g. `return X().run(genotypes).save().get()`, and call it from `run()`.
+3. Add its tests, and its page.
+
+**Add an objective** (e.g. Objective 2, predicting carotene)
+
+1. Put its calculations in their own package (e.g. `prediction/`), as above.
+2. Add `cli/pipeline/<name>.py` with a class whose `run()` takes the tables it needs, runs its calculations and returns its result.
+3. Call it from `Analyze.run()`, after the parts it depends on, passing it their results.
+4. Add `tests/cli/pipeline/test_<name>.py`, and its pages and a step in the flow above.

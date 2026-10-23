@@ -1,5 +1,3 @@
-"""The genotypes table → the table the analysis uses."""
-
 import pandas as pd
 
 from chile_pepper.preprocessor.genotype_category import GenotypeCategory

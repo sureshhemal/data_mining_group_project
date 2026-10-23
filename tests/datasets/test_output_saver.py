@@ -1,4 +1,4 @@
-"""OutputSaver: writes an Output to its file and says what it saved."""
+"""OutputSaver: writes a table to its file and says what it saved."""
 
 import pandas as pd
 
@@ -27,3 +27,12 @@ def test_keep_index_keeps_the_row_labels():
 
     path = config.PROCESSED_DATA_DIR / 'ibs_similarity.csv'
     assert path.read_text(encoding='utf-8-sig').splitlines() == ['GBS id,GBS001', 'GBS001,1.0']
+
+
+def test_saves_under_a_file_name_made_from_an_output():
+    table = pd.DataFrame({'K=3': [1]}, index=pd.Index(['GBS001'], name='GBS id'))
+
+    OutputSaver().save(Output.K_MEANS_CLUSTERS.for_k(3), table, keep_index=True)
+
+    path = config.PROCESSED_DATA_DIR / 'k_means_clusters_k3.csv'
+    assert path.read_text(encoding='utf-8-sig').splitlines() == ['GBS id,K=3', 'GBS001,1']
