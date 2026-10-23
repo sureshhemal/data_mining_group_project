@@ -24,8 +24,8 @@ Analyze().run()                                      cli/commands/analyze.py
  │                       → ibs_matrix
  │
  └─ 4. Clustering      Clustering().run(genotypes, ibs_matrix)
-       └─ for K = 2 … 10: k-means
-                         → clusters[k]['k-means']
+       └─ for K = 2 … 10: k-means, UPGMA
+                         → clusters[k]['k-means'], clusters[k]['UPGMA']
 ```
 
 ```python
@@ -44,7 +44,8 @@ Clustering().run(genotypes, ibs_matrix)
 | 2.3 | Drop unusable SNPs | `preprocessor/steps/drop_unusable_snps.py` | | [drop unusable SNPs](preprocessor/drop-unusable-snps.md) |
 | 2.4 | Encode genotypes | `preprocessor/steps/encode_genotypes.py` | `preprocessed_genotypes.csv` | [encode genotypes](preprocessor/encode-genotypes.md) |
 | 3 | IBS similarity | `relatedness/ibs_similarity.py` | `ibs_similarity.csv` | [IBS similarity](relatedness/ibs-similarity.md) |
-| 4 | k-means | `relatedness/clustering/k_means_clustering.py` | `k_means_clusters_k2.csv` … `_k10.csv` | [k-means](clustering/k-means.md) |
+| 4.1 | k-means | `relatedness/clustering/k_means_clustering.py` | `k_means_clusters_k2.csv` … `_k10.csv` | [k-means](clustering/k-means.md) |
+| 4.2 | UPGMA | `relatedness/clustering/upgma_clustering.py` | `upgma_clusters_k2.csv` … `_k10.csv` | [UPGMA](clustering/upgma.md) |
 
 ## 1. Load
 
@@ -74,6 +75,7 @@ Groups the varieties into clusters of related ones. `Clustering` runs every clus
 ```python
 methods = [
     ('k-means', KMeansClustering, genotypes),
+    ('UPGMA', UpgmaClustering, ibs_matrix),
 ]
 
 clusters = {}
@@ -82,13 +84,15 @@ for k in CLUSTER_COUNTS:
     clusters[k] = {name: method(k).run(data).save().get() for name, method, data in methods}
 ```
 
-- **Adding a method** is one more line in `methods`: a class that takes one K, is a `Calculation` and a `SavableByCluster`, and names its file with `Output.….for_k(k)`.
-- **The result** is keyed by K, then method: `clusters[3]['k-means']` is k-means at K = 3, one row per variety (`GBS id`) with its cluster number, 1 being the largest cluster. Keying by K first suits comparing methods at the same K.
+- **Adding a method** is one more line in `methods`: a class that extends `ClusteringMethod` and names its file with `Output.….for_k(self.k)`.
+- **The result** is keyed by K, then method: `clusters[3]['k-means']` is k-means at K = 3, one row per variety (`GBS id`) with its cluster number. Keying by K first suits comparing methods at the same K.
+- **The cluster numbers** come from `ClusteringMethod._numbered_by_size()`, shared by every method: 1 is the largest cluster, 2 the next, and so on. The labels a method gives are arbitrary, so this is what makes the same group get the same number in every method's file. At K = 3, k-means and UPGMA find the same three groups, numbered 1, 2 and 3 in both.
 - **The saved files** are one per method and K, grouped by cluster: one column per cluster, listing the GBS ids in it.
 
 Methods:
 
 - [k-means](clustering/k-means.md): on the genotypes as coordinates. Saves `k_means_clusters_k2.csv` … `k_means_clusters_k10.csv`.
+- [UPGMA](clustering/upgma.md): hierarchical clustering with average linkage, on the distances 1 − IBS. Saves `upgma_clusters_k2.csv` … `upgma_clusters_k10.csv`.
 
 ## What it prints
 
@@ -105,13 +109,19 @@ calculating IBS similarity
 clustering into 2 clusters
   k_means_clusters_k2.csv     66 rows × 2 columns
   saved to <PROCESSED_DATA_DIR>/k_means_clusters_k2.csv
+  upgma_clusters_k2.csv    105 rows × 2 columns
+  saved to <PROCESSED_DATA_DIR>/upgma_clusters_k2.csv
 clustering into 3 clusters
   k_means_clusters_k3.csv     60 rows × 3 columns
   saved to <PROCESSED_DATA_DIR>/k_means_clusters_k3.csv
+  upgma_clusters_k3.csv     60 rows × 3 columns
+  saved to <PROCESSED_DATA_DIR>/upgma_clusters_k3.csv
 …
 clustering into 10 clusters
   k_means_clusters_k10.csv     29 rows × 10 columns
   saved to <PROCESSED_DATA_DIR>/k_means_clusters_k10.csv
+  upgma_clusters_k10.csv     57 rows × 10 columns
+  saved to <PROCESSED_DATA_DIR>/upgma_clusters_k10.csv
 ```
 
 For a grouped clusters file, "rows" is the size of the largest cluster and "columns" is K.
@@ -128,7 +138,7 @@ These hold everywhere; new code should follow them.
 4. **Calculating and saving are separate.**
    - A calculation extends `Calculation`: `run()` keeps the result in `self._result` and returns `self`, and `get()` returns the result.
    - A calculation whose result is saved also lists `Savable`, after `Calculation`, and names its file in `output_file_name()`. `save()` writes `get()` to that file and returns `self`, so the pipeline writes `IbsSimilarity().run(genotypes).save().get()`; leaving out `save()` gets the result without writing a file.
-   - A clustering lists `SavableByCluster` instead: its `save()` writes the clusters grouped, one column per cluster.
+   - A clustering method extends `ClusteringMethod`, which is a `Calculation` and a `SavableByCluster`: `save()` writes the clusters grouped, one column per cluster. It takes K as its only constructor argument and numbers its clusters with `_numbered_by_size()`.
    - Files are written through `OutputSaver` and `CsvWriter`. Pass `keep_index=True` when the row labels matter, e.g. `GBS id`.
 5. **Names come from one place.** The converted files from `Dataset`, what `analyze` writes from `Output` (a `StrEnum`, so a member is its file name; `Output.X.for_k(k)` for one file per K), genotype categories from `GenotypeCategory`, the SNP columns from `SNP_COLUMNS` (every other column is a variety), and the numbers of clusters from `CLUSTER_COUNTS`.
 6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
@@ -146,7 +156,7 @@ These hold everywhere; new code should follow them.
 **Add a clustering method** (e.g. Ward)
 
 1. Name its file in `Output`, e.g. `WARD_CLUSTERS = 'ward_clusters.csv'`.
-2. Create its class in `relatedness/clustering/`, taking one K: `class WardClustering(Calculation, SavableByCluster)`, with `output_file_name()` returning `Output.WARD_CLUSTERS.for_k(self.k)` and `run(data)` giving one row per variety, one column `K={k}`, clusters numbered from the largest.
+2. Create its class in `relatedness/clustering/`, extending `ClusteringMethod`: `class WardClustering(ClusteringMethod)`, with `output_file_name()` returning `Output.WARD_CLUSTERS.for_k(self.k)` and `run(data)` ending with `self._result = self._numbered_by_size(labels, varieties)`, so it gives one row per variety, one column `K={k}`, clusters numbered from the largest.
 3. Add one line to `methods` in `Clustering.run()`, with the data it takes: `('Ward', WardClustering, genotypes)` or `ibs_matrix`.
 4. Add its tests, and a page in `clustering/` linked from the step before it and from this page.
 
