@@ -1,7 +1,5 @@
 """Saving what analyze produces, and saying what was saved."""
 
-from pathlib import Path
-
 import typer
 from pandas import DataFrame
 
@@ -15,8 +13,8 @@ class OutputSaver:
     Every part of the analyze pipeline saves through one of these, so all of analyze's output reads the same way.
     """
 
-    def __init__(self, folder: Path):
-        self.writer = CsvWriter(folder)
+    def __init__(self):
+        self.writer = CsvWriter()
 
     def save(self, output: Output, table: DataFrame, keep_index: bool = False) -> None:
         rows, columns = table.shape

@@ -15,15 +15,15 @@ from chile_pepper.parser.excel_parser import ExcelParser
 @pytest.fixture
 def loader():
     """A loader for the datasets parsed from the test workbook."""
-    ExcelParser(CsvWriter(config.PROCESSED_DATA_DIR)).parse(config.RAW_DATA_FILE)
-    return DatasetLoader(config.PROCESSED_DATA_DIR)
+    ExcelParser(CsvWriter()).parse(config.RAW_DATA_FILE)
+    return DatasetLoader()
 
 
 def test_loads_what_the_writer_wrote():
     table = pd.DataFrame({'GBS ids': ['GBS001', 'GBS002'], 'α-carotene': [0.75, 2]}, dtype=object)
-    CsvWriter(config.PROCESSED_DATA_DIR).write(Dataset.PHENOTYPES.value, table)
+    CsvWriter().write(Dataset.PHENOTYPES.value, table)
 
-    loaded = DatasetLoader(config.PROCESSED_DATA_DIR).load(Dataset.PHENOTYPES)
+    loaded = DatasetLoader().load(Dataset.PHENOTYPES)
 
     pd.testing.assert_frame_equal(loaded, table.astype(str))
 
@@ -49,12 +49,12 @@ def test_headers_are_read_without_the_byte_order_mark(loader):
     assert loader.load(Dataset.GENOTYPES).columns[0] == 'rs#'
 
 
-def test_a_missing_dataset_says_how_to_make_it(tmp_path):
+def test_a_missing_dataset_says_how_to_make_it():
     with pytest.raises(FileNotFoundError, match='run `uv run chile-pepper convert`') as error:
-        DatasetLoader(tmp_path).load(Dataset.GENOTYPES)
+        DatasetLoader().load(Dataset.GENOTYPES)
 
     assert 'genotypes.csv not found' in str(error.value)
-    assert str(tmp_path) in str(error.value)
+    assert str(config.PROCESSED_DATA_DIR) in str(error.value)
 
 
 def test_load_all_gives_every_dataset_by_name(loader):

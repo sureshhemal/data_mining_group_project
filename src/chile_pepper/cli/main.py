@@ -2,7 +2,6 @@
 
 import typer
 
-from chile_pepper import config
 from chile_pepper.cli.commands.analyze import Analyze
 from chile_pepper.cli.commands.convert import Convert
 from chile_pepper.cli.settings import the_workbook
@@ -18,13 +17,13 @@ def main():
 @app.command()
 def convert(force: bool = typer.Option(False, '--force', '-f', help='Replace the files without asking first.')):
     """Copy each sheet of the workbook into its own CSV file, exactly as stored."""
-    Convert(the_workbook(), config.PROCESSED_DATA_DIR, force).run()
+    Convert(the_workbook(), force).run()
 
 
 @app.command()
 def analyze():
     """Run the analysis on the converted CSV files. For now: load them and save the preprocessed genotypes."""
-    Analyze(config.PROCESSED_DATA_DIR).run()
+    Analyze().run()
 
 
 if __name__ == '__main__':

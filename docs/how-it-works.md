@@ -42,10 +42,10 @@ Objective 3: important SNPs ⏳
 ```
 src/chile_pepper/
 ├── config.py                  settings from .env (paths)
-├── cli/                       the terminal commands; the only code that reads config
+├── calculation.py             Calculation: run() a calculation, then get() its result
+├── cli/                       the terminal commands
 │   ├── main.py                the `chile-pepper` app and its commands
 │   ├── settings.py            a missing workbook becomes a plain message
-│   ├── output_saver.py        OutputSaver: writes an Output and prints its size and where it went
 │   ├── commands/              one class per command
 │   │   ├── convert.py         Convert
 │   │   └── analyze.py         Analyze: load, then each part of the pipeline in order
@@ -57,6 +57,8 @@ src/chile_pepper/
 │   ├── output.py              Output: the names of the files analyze writes
 │   ├── loader.py              DatasetLoader, Datasets
 │   ├── csv_writer.py          CsvWriter
+│   ├── output_saver.py        OutputSaver: writes an Output and prints its size and where it went
+│   ├── savable.py             Savable: save() writes get() to the file of its output
 │   └── snp_columns.py         SNP_COLUMNS: the SNP detail columns; every other column is a variety
 ├── parser/                    stage: workbook → CSV files
 │   ├── sheets/                one reader per sheet
@@ -79,10 +81,8 @@ src/chile_pepper/
 config.py                     reads .env once; expands ~; makes relative paths start at the project folder
   │
   ▼
-cli/                          reads config and passes the paths down as arguments
-  │
-  ▼
-parser/, datasets/, …         never read config: they work with whatever paths they are given
+cli/settings.py               RAW_DATA_FILE: checks the workbook exists, for convert
+datasets/                     PROCESSED_DATA_DIR: CsvWriter and DatasetLoader read it when they are created
 ```
 
 | Setting | Default | Used by |
@@ -99,12 +99,11 @@ Copies each sheet of the workbook into its own CSV file, exactly as stored.
 ```
 cli/main.py            convert()
   │                      the_workbook()              cli/settings.py: config.RAW_DATA_FILE, or "No workbook at …" and exit 1
-  │                      config.PROCESSED_DATA_DIR
   ▼
-cli/commands/convert.py  Convert(workbook, folder, force).run()
+cli/commands/convert.py  Convert(workbook, force).run()
   │                      asks before replacing existing files, unless --force
   ▼
-parser/excel_parser.py   ExcelParser(CsvWriter(folder)).parse(workbook)
+parser/excel_parser.py   ExcelParser(CsvWriter()).parse(workbook)
   │                      for each reader in readers:
   ├──► parser/sheets/phenotype_sheet_reader.py   PhenotypeSheetReader.read()  sheet S1
   ├──► parser/sheets/genotype_sheet_reader.py    GenotypeSheetReader.read()   sheet S2
@@ -129,16 +128,15 @@ The one command that runs the analysis. It grows as stages are added; today it l
 
 ```
 cli/main.py              analyze()
-  │                      config.PROCESSED_DATA_DIR
   ▼
-cli/commands/analyze.py  Analyze(folder).run()
+cli/commands/analyze.py  Analyze().run()
   │                      run() calls _load(), then each part of cli/pipeline/ in order
   ▼
-datasets/loader.py       DatasetLoader(folder).load_all()
+datasets/loader.py       DatasetLoader().load_all()
   │                      → Datasets(phenotypes=…, genotypes=…)
   │                      every value as text; a missing file → "… not found; run `uv run chile-pepper convert`"
   ▼
-cli/pipeline/            Preprocessing(saver).run(datasets.genotypes)
+cli/pipeline/            Preprocessing().run(datasets.genotypes)
   preprocessing.py       the genotypes as numbers, for every part after it
   ▼
 preprocessor/            GenotypePreprocessor().run(genotypes)
@@ -146,19 +144,20 @@ preprocessor/            GenotypePreprocessor().run(genotypes)
   │                      categorizes and encodes genotypes (section 6)
   │                      44,736 SNPs → 42,752 SNPs
   ▼
-cli/output_saver.py      OutputSaver.save(Output.PREPROCESSED_GENOTYPES, preprocessed)
+datasets/output_saver.py OutputSaver.save(Output.PREPROCESSED_GENOTYPES, preprocessed)
   │                      prints the size, CsvWriter.write(), then "saved to …"
   │                      → PROCESSED_DATA_DIR/preprocessed_genotypes.csv
   ▼
-cli/pipeline/            Relatedness(saver).run(preprocessed)
+cli/pipeline/            Relatedness().run(preprocessed)
   relatedness.py         Objective 1: runs its calculations in order
   ▼
-relatedness/             IbsSimilarity().run(preprocessed)
+relatedness/             IbsSimilarity().run(preprocessed).save().get()
   │                      uses preprocessed allele-copy counts directly
   │                      calculates pairwise IBS similarity
-  │                      returns a 126 × 126 DataFrame
+  │                      keeps a 126 × 126 DataFrame, rows labeled `GBS id`, until get()
   ▼
-cli/output_saver.py      OutputSaver.save(Output.IBS_SIMILARITY, similarity.rename_axis('GBS id'), keep_index=True)
+datasets/savable.py      Savable.save(): OutputSaver().save(Output.IBS_SIMILARITY, result, keep_index=True)
+  │                      get() returns the matrix to Relatedness
                          → PROCESSED_DATA_DIR/ibs_similarity.csv
 ```
 
@@ -285,11 +284,11 @@ S_2     C/T     1     20   0       1       2
 
 These hold everywhere; new code should follow them.
 
-1. **Only `cli/` reads `config`.** Everything else is given its paths and tables as arguments.
+1. **Paths come from `config`, not from arguments.** `CsvWriter` and `DatasetLoader` use `config.PROCESSED_DATA_DIR`, and `cli/settings.py` checks `config.RAW_DATA_FILE`. Read a setting as `config.X` when it is needed, never `from chile_pepper.config import X`: the tests point every setting at a temporary folder by reloading `config`, which a copied value would miss.
 2. **Nothing changes what it is given.** Functions and steps return new values; no input is modified. Every step has a "the table it is given is not changed" test.
-3. **Stages never import each other.** They share only `datasets/`.
-4. **Separate calculations from file writing.** Stages such as `GenotypePreprocessor` and `IbsSimilarity` return their results without writing files; `cli/` decides what is written: the parser for the converted files, and for `analyze`, each part of the pipeline in `cli/pipeline/` saves its own outputs, all through `OutputSaver`. Files are written through `CsvWriter`, which only takes a file name and knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a notebook's quick look or a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Figures may be saved by commands or notebooks.
-5. **Names come from one place.** File names from `Dataset` for the converted files and `Output` for what `analyze` writes (`Output` is separate because `DatasetLoader.load_all()` loads every `Dataset`), genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`, which is also how every stage tells the variety columns apart (every column not in it). The enums are plain `Enum`s: use `.value` where the text is needed (e.g. `folder / Dataset.GENOTYPES.value`).
+3. **Stages never import each other.** They share only `datasets/` and `calculation.py`.
+4. **Separate calculations from file writing.** Stages such as `GenotypePreprocessor` and `IbsSimilarity` return their results from `run()` without writing files; `cli/` decides what is written and when: the parser for the converted files, and for `analyze`, each part of the pipeline in `cli/pipeline/`, all through `OutputSaver`. Calculating and saving are two separate pieces. A calculation extends `Calculation`: its `run()` keeps the result in `self._result` and returns `self`, and `get()` returns the result. A calculation whose result is saved also lists `Savable`, after `Calculation` (`class IbsSimilarity(Calculation, Savable)`), and names its `output`; `save()` writes `get()` to that file and returns `self`. So the pipeline writes `IbsSimilarity().run(genotypes).save().get()`, and leaving out `save()` gets the result without writing a file. Files are written through `CsvWriter`, which only takes a file name and knows nothing about `Dataset`: the parser passes `Dataset.X.value` for the pipeline files (the ones `DatasetLoader` reads back), and anything else, such as a result for the report, passes its own name; `.csv` is added if it is missing. Pass `keep_index=True` when the row labels matter, e.g. variety IDs. Figures may be saved by commands or notebooks.
+5. **Names come from one place.** File names from `Dataset` for the converted files and `Output` for what `analyze` writes (`Output` is separate because `DatasetLoader.load_all()` loads every `Dataset`), genotype categories from `GenotypeCategory`, SNP columns from `SNP_COLUMNS`, which is also how every stage tells the variety columns apart (every column not in it). The enums are plain `Enum`s: use `.value` where the text is needed (e.g. `config.PROCESSED_DATA_DIR / Dataset.GENOTYPES.value`).
 6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
 7. **Tests mirror `src/`**, one folder per package.
 
@@ -310,14 +309,14 @@ These hold everywhere; new code should follow them.
 
 **Add a calculation to a part of the pipeline** (e.g. clustering for Objective 1)
 
-1. Build the calculation in the objective's package (e.g. `relatedness/`), taking tables and returning results, never saving them.
-2. Add a method to its class (e.g. `Relatedness` in `cli/pipeline/relatedness.py`) that says what it is doing, runs the calculation, saves the result with `self.saver.save(Output.X, table)` and returns it. Name the file in `Output` first. Call the method from the class's `run()`.
+1. Build the calculation in the objective's package (e.g. `relatedness/`) as a `Calculation`: make `run()` keep its result in `self._result` and return `self`. If its result is saved, list `Savable` after `Calculation` and set `output` to its file (name it in `Output` first).
+2. Add a method to its class (e.g. `Relatedness` in `cli/pipeline/relatedness.py`) that says what it is doing, runs the calculation and saves it, e.g. `return X().run(table).save().get()`. Call the method from the class's `run()`.
 3. Add a test to its test file (e.g. `tests/cli/pipeline/test_relatedness.py`), and update sections 1 and 5 of this file.
 
 **Add an objective** (e.g. Objective 2, predicting carotene)
 
 1. Put its calculations in their own package (e.g. `prediction/`), as above.
-2. Add `cli/pipeline/<name>.py` with a class like `Relatedness`: it takes an `OutputSaver`, its `run()` takes the tables it needs, runs its calculations in order and returns its result.
+2. Add `cli/pipeline/<name>.py` with a class like `Relatedness`: its `run()` takes the tables it needs, runs its calculations in order and returns its result.
 3. Call it from `Analyze.run()`, after the parts it depends on, passing it their results.
 4. Add `tests/cli/pipeline/test_<name>.py`, and update sections 1, 2 and 5 of this file.
 
@@ -333,3 +332,5 @@ These hold everywhere; new code should follow them.
 | 2026-10-14 | The preprocessor counts copies of the common allele (both common 2, mixed 1, both rare 0); `IbsSimilarity` uses those values directly |
 | 2026-10-14 | `ruff` checks and formats the code; every pull request runs it |
 | 2026-10-14 | `cli/pipeline/`: one class per part of `analyze`, `Preprocessing` and `Relatedness` so far; `Analyze` loads, then calls them in order; `OutputSaver` saves for all of them |
+| 2026-10-22 | No class takes a folder any more: `CsvWriter` and `DatasetLoader` read `config.PROCESSED_DATA_DIR` themselves |
+| 2026-10-22 | `OutputSaver` moved to `datasets/`; `Calculation` (`run()`, `get()`) and `Savable` (`output`, `save()`), so `X().run(...).save().get()` calculates, saves to its `output` and gives the result; `IbsSimilarity` is the first; nothing passes an `OutputSaver` around any more |

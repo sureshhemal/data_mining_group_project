@@ -11,9 +11,9 @@ from chile_pepper.parser.excel_parser import ExcelParser
 class Convert:
     """Writes one CSV file per sheet, every value exactly as the workbook stores it."""
 
-    def __init__(self, workbook: Path, folder: Path, force: bool = False):
+    def __init__(self, workbook: Path, force: bool = False):
         self.workbook = workbook
-        self.parser = ExcelParser(CsvWriter(folder))
+        self.parser = ExcelParser(CsvWriter())
         self.force = force
 
     def run(self):
