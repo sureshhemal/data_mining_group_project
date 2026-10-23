@@ -2,7 +2,7 @@
 
 What k-means needs as input, what it does with it, and what it gives back.
 
-> **In the flow:** [analyzer](../readme.md) · **Previous:** [IBS similarity](../relatedness/ibs-similarity.md) · **Next:** [UPGMA](upgma.md)
+> **In the flow:** [analyzer](../readme.md) · **Previous:** [PCA](../relatedness/pca.md) · **Next:** [UPGMA](upgma.md)
 
 ## 1. What goes in
 

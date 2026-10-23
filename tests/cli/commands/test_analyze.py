@@ -97,6 +97,8 @@ def test_analyze_saves_the_silhouette_score_of_each_method_for_each_k():
 
     assert result.exit_code == 0
     assert 'scoring the clusters by silhouette' in result.output
+    assert (config.PROCESSED_DATA_DIR / 'pca_coordinates.csv').is_file()
+    assert (config.PROCESSED_DATA_DIR / 'pca_explained_variance.csv').is_file()
     scores = pd.read_csv(config.PROCESSED_DATA_DIR / 'silhouette_scores.csv', index_col='K', encoding='utf-8-sig')
     assert scores.index.tolist() == [2, 3]
     assert scores.columns.tolist() == ['k-means', 'UPGMA', 'spectral']
