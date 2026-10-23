@@ -23,11 +23,15 @@ Analyze().run()                                      cli/commands/analyze.py
  │     └─ IBS similarity
  │                       → ibs_matrix
  │
- ├─ 4. Clustering      Clustering().run(genotypes, ibs_matrix)
+ ├─ 4. PCA             Pca().run(genotypes)
+ │     └─ coordinates and explained variance, saved for the charts
+ │                       → PCA coordinates (not used later)
+ │
+ ├─ 5. Clustering      Clustering().run(genotypes, ibs_matrix)
  │     └─ for K = 2 … 10: k-means, UPGMA, spectral
  │                       → clusters (a Clusters)
  │
- └─ 5. Evaluation      Evaluation().run(ibs_matrix, clusters)
+ └─ 6. Evaluation      Evaluation().run(ibs_matrix, clusters)
        └─ silhouette score of every method and K
                          → silhouette scores, K × method
 ```
@@ -37,6 +41,7 @@ datasets = self._load()
 
 genotypes = Preprocessing().run(datasets.genotypes)
 ibs_matrix = Relatedness().run(genotypes)
+Pca().run(genotypes)
 clusters = Clustering().run(genotypes, ibs_matrix)
 Evaluation().run(ibs_matrix, clusters)
 ```
@@ -49,10 +54,11 @@ Evaluation().run(ibs_matrix, clusters)
 | 2.3 | Drop unusable SNPs | `preprocessor/steps/drop_unusable_snps.py` | | [drop unusable SNPs](preprocessor/drop-unusable-snps.md) |
 | 2.4 | Encode genotypes | `preprocessor/steps/encode_genotypes.py` | `preprocessed_genotypes.csv` | [encode genotypes](preprocessor/encode-genotypes.md) |
 | 3 | IBS similarity | `relatedness/ibs_similarity.py` | `ibs_similarity.csv` | [IBS similarity](relatedness/ibs-similarity.md) |
-| 4.1 | k-means | `relatedness/clustering/k_means_clustering.py` | `k_means_clusters_k2.csv` … `_k10.csv` | [k-means](clustering/k-means.md) |
-| 4.2 | UPGMA | `relatedness/clustering/upgma_clustering.py` | `upgma_clusters_k2.csv` … `_k10.csv` | [UPGMA](clustering/upgma.md) |
-| 4.3 | spectral | `relatedness/clustering/spectral_graph_clustering.py` | `spectral_clusters_k2.csv` … `_k10.csv` | [spectral](clustering/spectral.md) |
-| 5 | Silhouette scores | `relatedness/clustering/silhouette_scores.py` | `silhouette_scores.csv` | [silhouette](evaluation/silhouette.md) |
+| 4 | PCA | `relatedness/pca/` | `pca_coordinates.csv`, `pca_explained_variance.csv` | [PCA](relatedness/pca.md) |
+| 5.1 | k-means | `relatedness/clustering/k_means_clustering.py` | `k_means_clusters_k2.csv` … `_k10.csv` | [k-means](clustering/k-means.md) |
+| 5.2 | UPGMA | `relatedness/clustering/upgma_clustering.py` | `upgma_clusters_k2.csv` … `_k10.csv` | [UPGMA](clustering/upgma.md) |
+| 5.3 | spectral | `relatedness/clustering/spectral_graph_clustering.py` | `spectral_clusters_k2.csv` … `_k10.csv` | [spectral](clustering/spectral.md) |
+| 6 | Silhouette scores | `relatedness/clustering/silhouette_scores.py` | `silhouette_scores.csv` | [silhouette](evaluation/silhouette.md) |
 
 ## 1. Load
 
@@ -75,7 +81,13 @@ Objective 1: how genetically similar the varieties are. For now it has one calcu
 
 - [IBS similarity](relatedness/ibs-similarity.md): for every pair of varieties, the share of allele copies they have in common, from 0 to 1. A 126 × 126 matrix, saved as `ibs_similarity.csv`.
 
-## 4. Clustering
+## 4. PCA
+
+`Pca` runs `PcaCoordinates` and `PcaExplainedVariance` on the preprocessed genotypes and saves both, for the charts. It returns the coordinates, but nothing later in `analyze` uses them.
+
+- [PCA](relatedness/pca.md): the directions in which the varieties differ most, and each variety's position along the first 10. PC1 and PC2 keep 39.1% of the variation and separate the three K = 3 clusters. Saved as `pca_coordinates.csv` and `pca_explained_variance.csv`.
+
+## 5. Clustering
 
 Groups the varieties into clusters of related ones. `Clustering` runs every clustering method for each K in `CLUSTER_COUNTS` (2 … 10). K is the outer loop, so all methods run for the same K together:
 
@@ -148,7 +160,7 @@ class Clusters:
 - **`add()`** keeps the `K={k}` column of the table a method returns.
 - **`members()`** picks the GBS ids whose number is the cluster asked for; **`of_variety()`** reads one variety from every `of(method, k)`; **`methods`** and **`ks`** list the keys, each once, in the order they were added.
 
-## 5. Evaluation
+## 6. Evaluation
 
 Scores the clusters, so that K can be chosen. `Evaluation` runs `SilhouetteScores().run(ibs_matrix, clusters).save().get()`: for every method and K, the average silhouette on the distances 1 − IBS, from −1 to 1, higher meaning better separated clusters.
 
@@ -166,6 +178,11 @@ preprocessing genotypes
 calculating IBS similarity
   ibs_similarity.csv    126 rows × 126 columns
   saved to <PROCESSED_DATA_DIR>/ibs_similarity.csv
+calculating principal components
+  pca_coordinates.csv    126 rows × 10 columns
+  saved to <PROCESSED_DATA_DIR>/pca_coordinates.csv
+  pca_explained_variance.csv     10 rows × 1 columns
+  saved to <PROCESSED_DATA_DIR>/pca_explained_variance.csv
 clustering into 2 clusters
   k_means_clusters_k2.csv     66 rows × 2 columns
   saved to <PROCESSED_DATA_DIR>/k_means_clusters_k2.csv
@@ -236,7 +253,7 @@ These hold everywhere; new code should follow them.
 3. Run it from `Evaluation.run()`, after the silhouette.
 4. Add its tests, and a page in `evaluation/`.
 
-**Add a calculation to Relatedness** (e.g. PCA)
+**Add a calculation to Relatedness** (e.g. genetic distance)
 
 1. Build it in `relatedness/` as a `Calculation`, and list `Savable` if its result is saved.
 2. Add a method to `Relatedness` that says what it is doing and runs it, e.g. `return X().run(genotypes).save().get()`, and call it from `run()`.

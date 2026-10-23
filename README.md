@@ -81,7 +81,7 @@ Reads the workbook at `RAW_DATA_FILE` and writes `phenotypes.csv` and `genotypes
 uv run chile-pepper analyze
 ```
 
-Runs the analysis on the converted CSV files. For now it loads them, preprocesses the genotypes and writes them to `preprocessed_genotypes.csv`, calculates how genetically similar each pair of varieties is and writes the 126 × 126 matrix to `ibs_similarity.csv`, then clusters the varieties by k-means, UPGMA and spectral clustering for K = 2 … 10 and writes `k_means_clusters_k2.csv` … `_k10.csv`, `upgma_clusters_k2.csv` … `_k10.csv` and `spectral_clusters_k2.csv` … `_k10.csv`, then scores every method for every K by silhouette and writes `silhouette_scores.csv`. Every file goes to `PROCESSED_DATA_DIR` and is replaced on every run. How each step works is in [docs/analyzer/readme.md](docs/analyzer/readme.md). Each stage of the project is added to this same command as it is built.
+Runs the analysis on the converted CSV files. For now it loads them, preprocesses the genotypes and writes them to `preprocessed_genotypes.csv`, calculates how genetically similar each pair of varieties is and writes the 126 × 126 matrix to `ibs_similarity.csv`, runs a PCA of the genotypes and writes `pca_coordinates.csv` and `pca_explained_variance.csv`, then clusters the varieties by k-means, UPGMA and spectral clustering for K = 2 … 10 and writes `k_means_clusters_k2.csv` … `_k10.csv`, `upgma_clusters_k2.csv` … `_k10.csv` and `spectral_clusters_k2.csv` … `_k10.csv`, then scores every method for every K by silhouette and writes `silhouette_scores.csv`. Every file goes to `PROCESSED_DATA_DIR` and is replaced on every run. How each step works is in [docs/analyzer/readme.md](docs/analyzer/readme.md). Each stage of the project is added to this same command as it is built.
 
 ### 3. Notebooks
 
@@ -89,7 +89,7 @@ The notebooks in `notebooks/` draw the charts. They calculate nothing: they read
 
 | Notebook | Charts |
 |---|---|
-| `03_relatedness` | Objective 1: silhouette score by K, cluster sizes by K, and the IBS similarity grouped by cluster |
+| `03_relatedness` | Objective 1: silhouette score by K, cluster sizes by K, the IBS similarity grouped by cluster, the PCA's explained variance, the PCA map by cluster, and where each method splits one more cluster |
 | `04_prediction` | Objective 2: planned |
 | `05_markers` | Objective 3: planned |
 

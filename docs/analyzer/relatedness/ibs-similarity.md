@@ -2,7 +2,7 @@
 
 How genetically similar every pair of varieties is: the share of allele copies they have in common, from 0 to 1.
 
-> **In the flow:** [analyzer](../readme.md) · **Previous:** [encode genotypes](../preprocessor/encode-genotypes.md) · **Next:** [k-means](../clustering/k-means.md)
+> **In the flow:** [analyzer](../readme.md) · **Previous:** [encode genotypes](../preprocessor/encode-genotypes.md) · **Next:** [PCA](pca.md)
 
 ## 1. What goes in
 

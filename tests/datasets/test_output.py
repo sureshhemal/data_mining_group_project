@@ -7,6 +7,8 @@ def test_each_output_is_its_csv_file_name():
     assert {output.name: output.value for output in Output} == {
         'PREPROCESSED_GENOTYPES': 'preprocessed_genotypes.csv',
         'IBS_SIMILARITY': 'ibs_similarity.csv',
+        'PCA_COORDINATES': 'pca_coordinates.csv',
+        'PCA_EXPLAINED_VARIANCE': 'pca_explained_variance.csv',
         'K_MEANS_CLUSTERS': 'k_means_clusters.csv',
         'UPGMA_CLUSTERS': 'upgma_clusters.csv',
         'SPECTRAL_CLUSTERS': 'spectral_clusters.csv',

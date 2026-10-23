@@ -14,7 +14,7 @@ The clustering methods only make clusters; none of them says which K is best. Th
 
 ### The step
 
-`Analyze.run()` passes both to step 5:
+`Analyze.run()` passes both to step 6:
 
 ```python
 clusters = Clustering().run(genotypes, ibs_matrix)
@@ -193,7 +193,7 @@ The file keeps every digit; the tables here are rounded to 4.
 ## 5. What comes with it
 
 - **`Output.SILHOUETTE_SCORES`** = `silhouette_scores.csv`.
-- **`cli/pipeline/evaluation.py`:** `Evaluation`, step 5 of `analyze`.
+- **`cli/pipeline/evaluation.py`:** `Evaluation`, step 6 of `analyze`.
 - **No new dependency:** `silhouette_score` is part of scikit-learn.
 - **Tests** (`tests/relatedness/clustering/test_silhouette_scores.py`):
   - the score is the average of each variety's s, checked by hand on four varieties
