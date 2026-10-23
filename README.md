@@ -101,7 +101,7 @@ uv run jupyter lab
 
 **In PyCharm:** go to *Settings → Project → Python Interpreter* and select `.venv/bin/python` in this folder, which `uv sync` created. Then open a notebook and run its cells.
 
-Charts are saved to `FIGURES_DIR` as PNG files, which are not committed. A notebook is committed **with its outputs**, so its charts can be seen on GitHub without running it. Run it top to bottom (*Restart and run all*) before committing, and keep its outputs to charts and summary numbers: never print the raw data or the genotypes.
+Charts are saved to `FIGURES_DIR` as PNG files, which are not committed. Notebooks are committed **without their outputs**: run a notebook to see its charts, and clear its outputs before committing (*Clear All Outputs* in PyCharm or Jupyter, or `uv run jupyter nbconvert --clear-output --inplace notebooks/*.ipynb`).
 
 ### Tests
 
