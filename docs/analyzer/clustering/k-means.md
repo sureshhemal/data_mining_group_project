@@ -2,7 +2,7 @@
 
 What k-means needs as input, what it does with it, and what it gives back.
 
-> **In the flow:** [analyzer](../readme.md) · **Previous:** [IBS similarity](../relatedness/ibs-similarity.md)
+> **In the flow:** [analyzer](../readme.md) · **Previous:** [IBS similarity](../relatedness/ibs-similarity.md) · **Next:** [UPGMA](upgma.md)
 
 ## 1. What goes in
 
@@ -31,16 +31,23 @@ GBS002   2    2    …
 The code is `KMeansClustering`, in `relatedness/clustering/k_means_clustering.py`. Before `run()`:
 
 ```python
-class KMeansClustering(Calculation, SavableByCluster):
-    def __init__(self, k: int):
-        self.k = k
-
+class KMeansClustering(ClusteringMethod):
     def output_file_name(self) -> str:
         return Output.K_MEANS_CLUSTERS.for_k(self.k)
 ```
 
-- **`class KMeansClustering(Calculation, SavableByCluster)`**: a calculation whose result is saved. `Calculation` asks for `run()` and gives `get()`; `SavableByCluster` asks for `output_file_name()` and gives a `save()` that writes the clusters grouped, one column per cluster.
-- **`__init__(self, k)`**: one object per K. `KMeansClustering(3)` makes 3 clusters; `Clustering` makes one for each K in `CLUSTER_COUNTS`.
+- **`class KMeansClustering(ClusteringMethod)`**: a clustering method. `ClusteringMethod`, in `relatedness/clustering/clustering_method.py`, is what every clustering method extends:
+
+  ```python
+  class ClusteringMethod(Calculation, SavableByCluster, ABC):
+      def __init__(self, k: int):
+          self.k = k
+  ```
+
+  - `Calculation` asks for `run()` and gives `get()`.
+  - `SavableByCluster` asks for `output_file_name()` and gives a `save()` that writes the clusters grouped, one column per cluster.
+  - `__init__(self, k)`: one object per K, so a method only takes K. `KMeansClustering(3)` makes 3 clusters; `Clustering` makes one for each K in `CLUSTER_COUNTS`.
+  - It also gives `_numbered_by_size()`, which numbers the clusters from the largest (in section 2).
 - **`output_file_name()`**: the file for this K, `k_means_clusters_k3.csv` for K = 3.
 
 ### The flip, line by line
@@ -108,7 +115,7 @@ For each K, the steps of Lesson 2:
 Two extra details:
 
 - **10 different starts** (Lesson 3): a bad start can get stuck in a poor answer, so k-means runs 10 times and keeps the run with the lowest SSE, which means the tightest clusters. The random seed is fixed, so everyone gets the same result every time.
-- **Numbered by size:** the labels k-means gives are arbitrary. The same group could be "0" in one run and "2" in another. So the clusters are renumbered **1 = largest, 2 = next, …**. That way "cluster 1" means the same thing across K values and across methods.
+- **Numbered by size:** the labels k-means gives are arbitrary. The same group could be "0" in one run and "2" in another. So the clusters are renumbered **1 = largest, 2 = next, …**, by `_numbered_by_size()`, which every clustering method gets from `ClusteringMethod`. That way "cluster 1" means the same thing across K values and across methods.
 
 ### A tiny example
 
@@ -129,12 +136,8 @@ After the flip (section 1), `run()` clusters the points and numbers the clusters
 
 ```python
 labels = KMeans(n_clusters=self.k, n_init=10, random_state=0).fit_predict(points)
-clusters = pd.Series(labels, index=points.index)
 
-largest_first = clusters.value_counts().index
-number_by_size = {label: number for number, label in enumerate(largest_first, start=1)}
-
-self._result = clusters.map(number_by_size).to_frame(f'K={self.k}')
+self._result = self._numbered_by_size(labels, points.index)
 
 return self
 ```
@@ -168,7 +171,23 @@ It returns a plain array of numbers, one per row, in the same order as `points`:
 
 There are no variety names in it; the first number belongs to GBS001, and so on. The numbers start at 0 and are arbitrary: "0" only means "the cluster k-means happened to find first".
 
-**2. `clusters = pd.Series(labels, index=points.index)`** puts the variety names back next to the numbers. `points.index` holds the `GBS id`s, in the same order as the array.
+**2. `self._result = self._numbered_by_size(labels, points.index)`** renumbers the clusters by size and makes the result. `points.index` holds the `GBS id`s, in the same order as the array. `self._result = …` stores the result on the object, where `get()` hands it back later.
+
+`_numbered_by_size()` is in `ClusteringMethod`, so every clustering method numbers its clusters the same way. It uses the method's own K, so only the labels and the varieties are passed:
+
+```python
+def _numbered_by_size(self, labels: np.ndarray, varieties: pd.Index) -> pd.DataFrame:
+    clusters = pd.Series(labels, index=varieties)
+
+    largest_first = clusters.value_counts().index
+    number_by_size = {label: number for number, label in enumerate(largest_first, start=1)}
+
+    return clusters.map(number_by_size).to_frame(f'K={self.k}')
+```
+
+Line by line, with the labels above:
+
+**a. `clusters = pd.Series(labels, index=varieties)`** puts the variety names back next to the numbers.
 
 ```
 GBS id
@@ -179,7 +198,7 @@ GBS004    1
 GBS005    0
 ```
 
-**3. `largest_first = clusters.value_counts().index`** finds the order of the clusters by size. `value_counts()` counts the varieties in each cluster, most first:
+**b. `largest_first = clusters.value_counts().index`** finds the order of the clusters by size. `value_counts()` counts the varieties in each cluster, most first:
 
 ```
 0    3
@@ -188,7 +207,7 @@ GBS005    0
 
 `.index` keeps only the cluster labels in that order, so `largest_first` is `[0, 1]`. If two clusters have the same size, pandas still puts one first; either order is fine, since it is only a label.
 
-**4. `number_by_size = {label: number for number, label in enumerate(largest_first, start=1)}`** builds a lookup from k-means' label to our number. `enumerate(largest_first, start=1)` walks through `[0, 1]` counting from 1, giving the pairs `(1, 0)` and `(2, 1)`, and the `{label: number …}` part turns them into:
+**c. `number_by_size = {label: number for number, label in enumerate(largest_first, start=1)}`** builds a lookup from k-means' label to our number. `enumerate(largest_first, start=1)` walks through `[0, 1]` counting from 1, giving the pairs `(1, 0)` and `(2, 1)`, and the `{label: number …}` part turns them into:
 
 ```
 {0: 1, 1: 2}
@@ -196,11 +215,10 @@ GBS005    0
 
 So k-means' cluster 0 (the largest) becomes cluster 1, and its cluster 1 becomes cluster 2.
 
-**5. `self._result = clusters.map(number_by_size).to_frame(f'K={self.k}')`** makes the result.
+**d. `return clusters.map(number_by_size).to_frame(f'K={self.k}')`** makes the result.
 
 - `.map(number_by_size)` replaces each label with its number from the lookup.
 - `.to_frame(f'K={self.k}')` turns that list into a one-column table named `K=2`, keeping the `GBS id` index.
-- `self._result = …` stores it on the object, where `get()` hands it back later.
 
 ```
         K=2
@@ -212,7 +230,7 @@ GBS004  2
 GBS005  1
 ```
 
-**6. `return self`** returns the object itself, not the table, so the next call can follow in the chain:
+**3. `return self`** returns the object itself, not the table, so the next call can follow in the chain:
 
 ```python
 KMeansClustering(2).run(genotypes).save().get()
@@ -354,6 +372,7 @@ GBS002  2
 ```python
 methods = [
     ('k-means', KMeansClustering, genotypes),
+    ('UPGMA', UpgmaClustering, ibs_matrix),
 ]
 
 clusters = {}
@@ -373,7 +392,7 @@ GBS642,GBS002,GBS324
 …  (60 rows: the largest cluster)
 ```
 
-`KMeansClustering` gets this from `SavableByCluster`, whose `save()` writes the grouped view instead of `get()`. `get()` still gives one row per variety, which is what every later step needs.
+`KMeansClustering` gets this from `SavableByCluster`, through `ClusteringMethod`, whose `save()` writes the grouped view instead of `get()`. `get()` still gives one row per variety, which is what every later step needs.
 
 ```
 clustering into 3 clusters
@@ -391,6 +410,7 @@ There is one file per K: `k_means_clusters_k2.csv` … `k_means_clusters_k10.csv
 - **`scikit-learn`** as a dependency, for its `KMeans`. It stops with a clear error if K is larger than the number of varieties, so there is no guard of our own.
 - **`Output.K_MEANS_CLUSTERS`** = `k_means_clusters.csv`, and `Output.for_k(k)` for the file of one K.
 - **`SavableByCluster`** (`datasets/savable_by_cluster.py`): saves the grouped view.
+- **`ClusteringMethod`** (`relatedness/clustering/clustering_method.py`): the base of every clustering method, shared with [UPGMA](upgma.md). It takes K and numbers the clusters from the largest.
 - **Tests** (`tests/relatedness/clustering/test_k_means_clustering.py`):
   - close varieties end up in the same cluster (1, 2, 3 / 8, 9, 10)
   - clusters are numbered from the largest

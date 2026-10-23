@@ -8,6 +8,7 @@ def test_each_output_is_its_csv_file_name():
         'PREPROCESSED_GENOTYPES': 'preprocessed_genotypes.csv',
         'IBS_SIMILARITY': 'ibs_similarity.csv',
         'K_MEANS_CLUSTERS': 'k_means_clusters.csv',
+        'UPGMA_CLUSTERS': 'upgma_clusters.csv',
     }
 
 

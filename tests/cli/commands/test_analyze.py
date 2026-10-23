@@ -75,7 +75,7 @@ def test_analyze_saves_the_preprocessed_genotypes():
     assert f'preprocessed_genotypes.csv {len(saved):6d} rows × 8 columns' in result.output
 
 
-def test_analyze_saves_the_k_means_clusters_for_each_k():
+def test_analyze_saves_the_clusters_of_each_method_for_each_k():
     runner.invoke(app, ['convert'])
 
     result = runner.invoke(app, ['analyze'])
@@ -84,6 +84,8 @@ def test_analyze_saves_the_k_means_clusters_for_each_k():
     assert 'clustering into 2 clusters' in result.output
     assert (config.PROCESSED_DATA_DIR / 'k_means_clusters_k2.csv').is_file()
     assert (config.PROCESSED_DATA_DIR / 'k_means_clusters_k3.csv').is_file()
+    assert (config.PROCESSED_DATA_DIR / 'upgma_clusters_k2.csv').is_file()
+    assert (config.PROCESSED_DATA_DIR / 'upgma_clusters_k3.csv').is_file()
 
 
 def test_analyze_before_convert_says_to_convert_first():
