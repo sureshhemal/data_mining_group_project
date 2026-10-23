@@ -93,6 +93,17 @@ These are shares of allele copies at the 42,752 SNPs, not of the whole genome.
 ## 3. The code, line by line
 
 ```python
+class IbsSimilarity(Calculation, Savable):
+    def output_file_name(self) -> str:
+        return Output.IBS_SIMILARITY
+```
+
+- **`class IbsSimilarity(Calculation, Savable)`**: a calculation whose result is saved. `Calculation` asks for `run()` and gives `get()`; `Savable` asks for `output_file_name()` and gives `save()`. `Calculation` is listed first so that its `get()` is the one `save()` uses; the other order cannot be created.
+- **`output_file_name()`**: the file `save()` writes, `ibs_similarity.csv`.
+
+`run()`:
+
+```python
 def run(self, genotypes: pd.DataFrame) -> Self:
     varieties = [col for col in genotypes.columns if col not in SNP_COLUMNS]
 

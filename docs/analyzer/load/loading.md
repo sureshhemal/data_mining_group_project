@@ -42,6 +42,15 @@ phenotypes.csv not found in <PROCESSED_DATA_DIR>; run `uv run chile-pepper conve
 ## 3. The code, line by line
 
 ```python
+class DatasetLoader:
+    def __init__(self):
+        self.folder = config.PROCESSED_DATA_DIR
+```
+
+- **`class DatasetLoader`**: reads the converted files. It is not a calculation, so it extends nothing.
+- **`__init__`**: keeps the folder to read from. `config.PROCESSED_DATA_DIR` is read when the loader is created, so the tests' temporary folder applies (design rule 1).
+
+```python
 def load(self, dataset: Dataset) -> DataFrame:
     path = self.folder / dataset.value
     if not path.is_file():
@@ -66,6 +75,21 @@ def load_all(self) -> Datasets:
 ```
 
 - **`load_all()`** loads both files and returns them together, as `datasets.phenotypes` and `datasets.genotypes`.
+
+`Datasets`, defined above `DatasetLoader` in the same file, is what `load_all()` returns:
+
+```python
+@dataclass(frozen=True)
+class Datasets:
+    phenotypes: DataFrame
+    genotypes: DataFrame
+
+    def __getitem__(self, dataset: Dataset) -> DataFrame:
+        return getattr(self, dataset.name.lower())
+```
+
+- **`@dataclass(frozen=True)`**: a plain holder for the two tables, one attribute per `Dataset`. `frozen` means they cannot be swapped out afterwards.
+- **`__getitem__`**: `datasets[Dataset.GENOTYPES]` works as well as `datasets.genotypes`, for code that goes through every `Dataset` in turn, as `analyze` does when it prints their sizes.
 
 ## 4. What comes out
 
