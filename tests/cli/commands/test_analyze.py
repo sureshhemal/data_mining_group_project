@@ -16,6 +16,10 @@ def cluster_counts_for_four_varieties(monkeypatch):
     monkeypatch.setattr('chile_pepper.cli.pipeline.clustering.CLUSTER_COUNTS', range(2, 4))
 
 
+def processed_files() -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in config.PROCESSED_DATA_DIR.glob('*.csv')}
+
+
 def test_analyze_loads_every_dataset():
     runner.invoke(app, ['convert'])
 
@@ -102,6 +106,18 @@ def test_analyze_saves_the_silhouette_score_of_each_method_for_each_k():
     scores = pd.read_csv(config.PROCESSED_DATA_DIR / 'silhouette_scores.csv', index_col='K', encoding='utf-8-sig')
     assert scores.index.tolist() == [2, 3]
     assert scores.columns.tolist() == ['k-means', 'UPGMA', 'spectral']
+
+
+def test_analyze_writes_the_same_files_every_run():
+    runner.invoke(app, ['convert'])
+
+    first_run = runner.invoke(app, ['analyze'])
+    first_files = processed_files()
+    second_run = runner.invoke(app, ['analyze'])
+
+    assert first_run.exit_code == 0
+    assert second_run.exit_code == 0
+    assert processed_files() == first_files
 
 
 def test_analyze_before_convert_says_to_convert_first():
