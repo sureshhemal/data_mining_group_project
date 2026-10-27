@@ -20,7 +20,7 @@ Both sheets have the same layout:
 - **Row 2** holds the column headers.
 - **Row 3 onwards** is the data.
 
-The fruit was grown in the 2025 season in Las Cruces, NM. Carotenoids were measured by chromatography and spectrometry (MetWare Bio), and the DNA was genotyped by the University of Minnesota Genomics Center.
+Carotenoids were measured by chromatography and spectrometry (MetWare Bio).
 
 ## Sheet `S1`: carotenoid content
 

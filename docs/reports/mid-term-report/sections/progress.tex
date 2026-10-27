@@ -1,0 +1,90 @@
+\section{Progress}
+\label{sec:progress}
+
+For our Objective 1 (Evaluate Genetic Relatedness among chile pepper varieties), IBS, PCA, and clustering were implemented to assess the genetic similarity of chile pepper varieties based exclusively on their SNP marker profiles.
+
+\subsection{Identity by State (IBS)}
+\label{sec:progress-ibs}
+The filtered SNPs ($N$ = 42,752) were used to implement IBS for the 126 varieties. Comparison across all varieties resulted in a 126 $\times$ 126 similarity matrix. Preliminary analyses using the IBS approach between two varieties (i.e., GBS001 and GBS002) revealed identical genotypes at 37,569 SNPs; single-allele differences at 2,692 SNPs, and opposite homozygous genotypes at 2,491 SNPs. Summing these differences resulted in a total absolute allele count difference of 7,674 across the entire genome. Substituting this sum into the IBS formula (Eq.~\eqref{eq:ibs}) produces a final similarity score of ${\sim}$0.91025. This demonstrates that GBS001 and GBS002 share approximately 91.03\% of their allele copies across the 42,752 SNP markers evaluated.
+
+\subsection{Principal Components Analysis (PCA)}
+\label{sec:progress-pca}
+Analysis of principal components revealed that the first two PCs (PC1 and PC2) captured 39.1\% of the total genetic variation, whereas PC1, PC2, and PC3 together explained 50.3\% of the total variation (\figref{fig:pca}a). PC1 captured the largest proportion of variation (20.6\%), followed by PC2 and PC3, with 18.4\% and 11.3\%, respectively (\figref{fig:pca}b). PCs 4 to 10 were individually related to $<$5\% of the total genetic variation. Altogether, PC1 through PC10 explained 64.90\% of the total genetic variation.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{subfigure}[b]{0.43\textwidth}
+    \centering
+    \includegraphics[height=5.2cm]{pca_by_cluster}
+    \caption{}
+  \end{subfigure}\hfill
+  \begin{subfigure}[b]{0.55\textwidth}
+    \centering
+    \includegraphics[height=5.2cm]{pca_explained_variance}
+    \caption{}
+  \end{subfigure}
+  \caption[PCA of the SNP marker data]{\textbf{(a)} PCA plot for the first two principal components (PCs) showing three distinct clusters based on SNP marker data. \textbf{(b)} Distribution of the variation associated with each PC (PC 1 through PC10).}
+  \label{fig:pca}
+\end{figure}
+
+\subsection{Clustering and Silhouette Analysis}
+\label{sec:progress-clustering}
+$K$-means clustering was performed for values of $K$ ranging from 2 to 10. The resulting cluster assignments were evaluated using silhouette analysis, which identified $K$ = 3 as the optimal number of clusters, resulting in the highest silhouette score (0.4422) (\textbf{\figref{fig:silhouette}}; Table~\ref{tab:silhouette}). The chile pepper population was separated into three genetic groups containing Cluster 1: 60 varieties (paprika, cayenne, and pimiento peppers); Cluster 2: 45 varieties (New Mexico green chile varieties and jalape\~no types), and Cluster 3: 21 varieties (segregating pepper breeding lines). Consistent with the results from the $k$-means clustering approach, spectral clustering and UPGMA identified three groups containing the same 60, 45, and 21 varieties, respectively, at $K$ = 3. Not only the sizes agree: all 126 varieties were placed in the same cluster by all three methods (Table~\ref{tab:overlap}). Notably, as UPGMA is a deterministic approach and does not rely on random starting points, the same input data always produce the same clustering results. Collectively, results from the three clustering approaches provide strong evidence for the presence of three well-defined genetic groups within the pepper germplasm collection.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Silhouette score of each clustering method for each $K$; the highest score of each method is in bold.}
+  \label{tab:silhouette}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{cccc}
+    \toprule
+    $K$ & $k$-means & UPGMA & Spectral \\
+    \midrule
+    2 & 0.3129 & 0.3796 & 0.3129 \\
+    3 & \textbf{0.4422} & \textbf{0.4422} & \textbf{0.4422} \\
+    4 & 0.3600 & 0.4310 & 0.3470 \\
+    5 & 0.3533 & 0.3686 & 0.3572 \\
+    6 & 0.2577 & 0.3395 & 0.2992 \\
+    7 & 0.2574 & 0.3128 & 0.1265 \\
+    8 & 0.2661 & 0.3168 & 0.1289 \\
+    9 & 0.2546 & 0.3077 & 0.1469 \\
+    10 & 0.2638 & 0.2968 & 0.1746 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption[Cluster sizes at $K$ = 3 and the varieties common to all three methods]{Size of each cluster at $K$ = 3 for each method. Common is the number of varieties that all three methods placed in that cluster.}
+  \label{tab:overlap}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{ccccc}
+    \toprule
+    Cluster & $k$-means & UPGMA & Spectral & Common \\
+    \midrule
+    1 & 60 & 60 & 60 & 60 (100\%) \\
+    2 & 45 & 45 & 45 & 45 (100\%) \\
+    3 & 21 & 21 & 21 & 21 (100\%) \\
+    \midrule
+    Total & 126 & 126 & 126 & 126 (100\%) \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{silhouette_by_k}
+  \caption[Silhouette scores for each $K$ and clustering approach]{Silhouette scores for each cluster $K$ across three clustering approaches: $k$-means, UPGMA, and Spectral. The optimal Silhouette value for all clustering methods was observed for $K$ = 3.}
+  \label{fig:silhouette}
+\end{figure}
+
+\subsection{\texorpdfstring{Cluster Sizes for $K > 3$}{Cluster Sizes for K > 3}}
+\label{sec:progress-cluster-sizes}
+Cluster sizes varied among methods when $K > 3$ (\textbf{\figref{fig:cluster-sizes}}). $K$-means and spectral clustering generally subdivided the larger clusters into multiple groups of moderate size, whereas UPGMA separated genetically distinct accessions into small clusters while largely maintaining the major groups. The decline in silhouette scores beyond $K$ = 3 suggests that these additional clusters represent substructure within the population (i.e., subdivision of existing groups into multiple clusters) rather than the presence of additional distinct major genetic groups. Furthermore, all three methods identified the same cluster composition at $K$ = 3 (60, 45, and 21 accessions), and this produced the highest silhouette score (0.4422). These results indicate that $K$ = 3 provides the most biologically meaningful and statistically supported representation of genetic diversity within the chile pepper germplasm.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{cluster_sizes_by_k}
+  \caption[Cluster sizes for each $K$ and clustering approach]{Cluster sizes for each value of $K$ for $k$-means, UPGMA, and Spectral clustering approaches.}
+  \label{fig:cluster-sizes}
+\end{figure}

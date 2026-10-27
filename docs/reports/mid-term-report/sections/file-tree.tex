@@ -1,0 +1,61 @@
+% file tree of the package, written by hand: update it when files are added or moved
+\noindent\begin{minipage}{\linewidth}
+  {\scriptsize\setlength{\DTbaselineskip}{8.2pt}\dirtree{%
+    .1 src/chile\_pepper/.
+    .2 cli/\DTcomment{the command-line interface}.
+    .3 commands/\DTcomment{the convert and analyze commands}.
+    .4 analyze.py.
+    .4 convert.py.
+    .3 pipeline/\DTcomment{the stages that analyze runs}.
+    .4 clustering.py.
+    .4 evaluation.py.
+    .4 pca.py.
+    .4 preprocessing.py.
+    .4 relatedness.py.
+    .3 main.py\DTcomment{entry point: chile-pepper convert, chile-pepper analyze}.
+    .3 settings.py.
+    .2 datasets/\DTcomment{loading the CSV files and saving the outputs}.
+    .3 csv\_writer.py.
+    .3 dataset.py.
+    .3 loader.py.
+    .3 output.py.
+    .3 output\_saver.py.
+    .3 savable.py.
+    .3 savable\_by\_cluster.py.
+    .3 snp\_columns.py.
+    .2 parser/\DTcomment{reads the Excel workbook into CSV files}.
+    .3 sheets/\DTcomment{one reader per sheet}.
+    .4 genotype\_sheet\_reader.py.
+    .4 phenotype\_sheet\_reader.py.
+    .4 sheet\_reader.py.
+    .3 excel\_parser.py.
+    .2 preprocessor/\DTcomment{the preprocessing pipeline (Section~\ref{sec:data})}.
+    .3 steps/\DTcomment{the four steps, one file each}.
+    .4 categorize\_genotypes.py.
+    .4 drop\_unusable\_snps.py.
+    .4 drop\_unused\_columns.py.
+    .4 encode\_genotypes.py.
+    .4 step.py.
+    .3 genotype\_category.py.
+    .3 genotype\_preprocessor.py.
+    .2 relatedness/\DTcomment{IBS, PCA, clustering, and silhouette (Section~\ref{sec:strategies})}.
+    .3 clustering/\DTcomment{$k$-means, UPGMA, spectral clustering, and silhouette scores}.
+    .4 cluster\_counts.py.
+    .4 clustering\_method.py.
+    .4 clusters.py.
+    .4 k\_means\_clustering.py.
+    .4 silhouette\_scores.py.
+    .4 spectral\_graph\_clustering.py.
+    .4 upgma\_clustering.py.
+    .3 pca/\DTcomment{PCA coordinates and explained variance}.
+    .4 pca\_coordinates.py.
+    .4 pca\_explained\_variance.py.
+    .4 principal\_components.py.
+    .3 ibs\_similarity.py.
+    .2 calculation.py\DTcomment{base class of every calculation}.
+    .2 config.py\DTcomment{file locations, read from .env}.
+  }}
+  \captionsetup{type=figure, hypcap=false}
+  \caption[File structure of the analysis package]{File structure of the analysis package, \texttt{src/chile\_pepper/}. Every file is shown except the empty \texttt{\_\_init\_\_.py} files.}
+  \label{fig:file-tree}
+\end{minipage}\par

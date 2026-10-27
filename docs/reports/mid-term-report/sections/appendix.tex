@@ -1,0 +1,12 @@
+\section{Repository}
+\label{app:repository}
+
+The code is at \url{https://github.com/sureshhemal/data_mining_group_project}. The dataset is not included in the repository. With the dataset in place, these commands convert it to CSV files and run the analysis:
+\begin{lstlisting}[language=bash, numbers=none]
+uv sync
+uv run chile-pepper convert
+uv run chile-pepper analyze
+\end{lstlisting}
+The charts in this report are made by the notebook \texttt{notebooks/03\_relatedness.ipynb} from the files that \texttt{analyze} writes. \figref{fig:file-tree} shows the files of the analysis package.
+
+\input{sections/file-tree}

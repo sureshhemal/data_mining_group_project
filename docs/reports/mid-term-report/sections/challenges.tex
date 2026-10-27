@@ -1,0 +1,6 @@
+\section{Challenges}
+\label{sec:challenges}
+
+A primary challenge of this study was analyzing a high-dimensional SNP dataset containing 42,752 markers across 126 pepper varieties (approximately 5.3\,M datapoints needed to be processed as a raw SNP marker data). Determining the optimal number of clusters was challenging because clustering algorithms do not intrinsically determine the best value of $K$. Therefore, cluster solutions from $k$-means, UPGMA, and spectral clustering were evaluated using silhouette analysis. Despite the differences in the assumptions for each clustering strategy used, all approaches converged on $K$ = 3 as the optimal number of clusters, providing robust evidence for the underlying genetic structure within the chile pepper population.
+
+Another challenge is the risk of overfitting, as the dataset contains significantly more features than samples. To address this issue, regularization and cross-validation will be used to help reduce overfitting and improve the reliability of the results. Another limitation was that the first two principal components used for PCA visualization explained only 39.1\% of the total genetic variation. This means that the two-dimensional plot did not show the majority of the genetic variation present in the dataset.
