@@ -1,0 +1,98 @@
+\section{Data}
+\label{sec:data}
+
+Two major types of data are currently being processed and evaluated: (1) DNA marker data consisting of single nucleotide polymorphisms (SNPs); and (2) Carotenoid data collected from 126 chile pepper genotypes. The original SNP data consist of 44,736 markers distributed in 12 chromosomes of pepper. These SNPs were derived using genotyping-by-sequencing (GBS) and are currently in a HapMap format. In HapMap, there are 11 fixed columns describing each SNP marker, where each row is represented by a SNP: Column 1 is the unique ID of the SNP (designated by rs\#; reference SNP number); Column 2 is the alleles for the SNP marker represented by a combination of two nucleotide bases (e.g., `A/T'), where the first letter is the major (more frequent allele) and the second letter is the minor (less frequent allele); example: for the SNP marker with an allele of `A/T', the genotypes of each chile pepper variety could either be `AA' (homozygous for the major allele; two copies of the more frequent nucleotide), `AT' (heterozygous; one copy each of the more frequent and less frequent nucleotide), or `TT' (homozygous for the minor allele; two copies of the less frequent nucleotide).
+
+The other columns in the HapMap format include Column 3 (Chromosome designation; from 1 through 12, reflecting the total number of chromosomes in chile pepper), Column 4 (Position of the SNP in base pairs), and Column 5 (strand: (+) or ($-$); in our dataset, the (+) or sense strand was used; the direction of the (+) strand in the DNA is from 5$'$ to 3$'$). Columns 6 through 11 were assembly\#, center, protLSID, assayLSID, panelLSID, and QCcode, respectively. These were unused fields and were represented with `NA'. Columns 12 through 137 are the 126 pepper genotypes represented by `GBS' and a specific three-digit number as IDs. Each pepper genotype has a specific variety name, e.g., NuMex Joe E. Parker. The carotenoid data comprised of capsanthin, alpha-carotene, and beta-carotene content from mature pepper fruits derived using liquid chromatography mass spectrometry (MetWare Bio, MA, USA). These traits were measured in \ugg{} dry weight from each variety of chile pepper.
+
+\paragraph{The workbook}
+Both datasets are in one Excel workbook, \texttt{Supplementary\_file\_Revised.xlsx}, used with permission of the NMSU Chile Pepper Breeding and Genetics Program. Sheet S1 holds the carotenoid data, one row per variety (126 rows $\times$ 5 columns), and sheet S2 holds the SNP genotypes, one row per SNP (44,736 rows $\times$ 137 columns). In both sheets, row 1 is a title, row 2 holds the column headers, and the data start in row 3. The analysis does not change any value of the workbook: the \texttt{convert} command copies each sheet to a CSV file as it is, and every later step starts from these copies.
+
+\paragraph{The HapMap format}
+Sheet S2 uses the HapMap format, a plain table for storing SNP genotypes. The format is named after the International HapMap Project, and genotyping-by-sequencing tools such as TASSEL use it to export SNP calls. Each row is one SNP: the first 11 columns describe the SNP (Table~\ref{tab:hapmap}), and every further column holds the genotype of one sample, here one of the 126 varieties (GBS001, \dots). Each genotype cell holds two letters, one for each copy of the chromosome: for a SNP with alleles A/T, AA and TT are the two homozygous genotypes, AT is heterozygous, and NN marks a missing call, a position that sequencing could not read.
+
+\paragraph{Dataset summary}
+Each chile pepper variety is one instance ($n$ = 126). In the HapMap file each row is a SNP; for analysis the matrix was transposed into 126 varieties $\times$ 44,736 SNP attributes (42,752 after filtering). Each SNP genotype is a categorical attribute (a pair of nucleotide bases, e.g., AA, AT, TT), which we encoded as an ordinal value (0, 1, 2) equal to the number of copies of the major allele. The SNP descriptor columns are rs\# (identifier), alleles (nominal), chrom (categorical, 1--12), and pos (numeric, base pairs). The carotenoid table has 126 rows $\times$ 5 columns: GBS ID and variety name (identifiers) and capsanthin, $\alpha$-carotene, and $\beta$-carotene (continuous, ratio-scale attributes in \ugg{} dry weight), with no missing values. Table~\ref{tab:dataset} summarizes both datasets.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of the two datasets.}
+  \label{tab:dataset}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{0.2\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X}
+    \toprule
+    & \textbf{SNP marker data} & \textbf{Carotenoid data} \\
+    \midrule
+    Workbook sheet & S2: one row per SNP, 44,736 rows $\times$ 137 columns & S1: one row per variety, 126 rows $\times$ 5 columns \\
+    Source & Genotyping-by-sequencing, HapMap format & Liquid chromatography mass spectrometry (MetWare Bio) \\
+    Instances & 126 varieties & 126 varieties \\
+    Attributes & 44,736 SNPs (42,752 after filtering) & Capsanthin, $\alpha$-carotene, $\beta$-carotene \\
+    Attribute type & Categorical genotype (e.g., AA, AT, TT), encoded as ordinal 0, 1, 2 & Continuous, ratio-scale (\ugg{} dry weight) \\
+    Other columns & rs\# (identifier), alleles (nominal), chrom (categorical, 1--12), pos (numeric, base pairs) & GBS ID and variety name (identifiers) \\
+    Missing values & 30,099 of 5,636,736 genotype calls (0.53\%) & None \\
+    Used in this phase & Yes (IBS, PCA, and Clustering) & No \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\paragraph{Preprocessing pipeline}
+The SNP data were processed in Python by a four-step preprocessing pipeline (GenotypePreprocessor), applied in this order: (1) Unused columns (strand and Columns 6--11) were dropped; (2) Each genotype call was labelled as homozygous for the major allele, heterozygous, homozygous for the minor allele, missing, or invalid; (3) SNPs with a missing or invalid call in any variety were removed (\secref{sec:missing-values}); and (4) Remaining genotypes were encoded as 2, 1, and 0 (\secref{sec:numeric-format}). Missing values were therefore removed before the genotypes were converted to numbers. Table~\ref{tab:preprocessing} lists the steps, with the size of the SNP table before and after them.
+
+\begin{table}[htbp]
+  \centering
+  \caption[The preprocessing steps]{The preprocessing steps, with the size of the SNP table before (\texttt{genotypes.csv}) and after them (\texttt{preprocessed\_\allowbreak genotypes.csv}). The 130 columns are rs\#, alleles, chrom, pos, and the 126 varieties.}
+  \label{tab:preprocessing}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lrr}
+    \toprule
+    \textbf{Step} & \textbf{SNPs} & \textbf{Columns} \\
+    \midrule
+    Input & 44,736 & 137 \\
+    1. Drop unused columns & & \\
+    2. Label genotype calls & & \\
+    3. Drop unusable SNPs & & \\
+    4. Encode genotypes (Eq.~\eqref{eq:encoding}) & & \\
+    Output & 42,752 & 130 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Data Processing: Conversion of SNP data to Numeric format}
+\label{sec:numeric-format}
+The SNP marker data was converted into a numerical format (0, 1, and 2) to facilitate the implementation of various approaches such as Principal Components Analysis (PCA), genetic distance calculations, and regression models, which require numerical values as inputs. The attributes used for conversion from HapMap to numeric format were primarily Columns 1 (SNP ID), 2 (Alleles), and 12 through 137 (Pepper varieties). The other columns were not used for this purpose as they were not relevant for conversion to numeric format. The chrom and pos columns were kept in the processed data but were not used in the IBS, PCA, or clustering analyses, because these methods compare genotypes only and do not depend on where a marker lies on the genome. The strand column was dropped because it has the same value (+) for every SNP, and Columns 6--11 were dropped because they contain no values. The carotenoid attributes were not used in the analyses reported here, because genetic relatedness was evaluated exclusively using the SNP markers. Table~\ref{tab:hapmap} lists every HapMap column and whether it was used.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The HapMap columns and their use.}
+  \label{tab:hapmap}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}p{0.22\textwidth} >{\raggedright\arraybackslash}p{0.2\textwidth} l >{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Column} & \textbf{Name} & \textbf{Content} & \textbf{Use} & \textbf{Reason} \\
+    \midrule
+    1 & rs\# & SNP identifier & Used & Identifies each SNP \\
+    2 & alleles & Major/minor allele (e.g., A/T) & Used & Needed to label each genotype call \\
+    3 & chrom & Chromosome (1--12) & Kept, not used & IBS, PCA, and clustering compare genotypes only \\
+    4 & pos & Position (base pairs) & Kept, not used & As for chrom \\
+    5 & strand & DNA strand & Dropped & Same value (+) for every SNP \\
+    6--11 & assembly\#, center, protLSID, assayLSID, panelLSID, QCcode & Unused fields & Dropped & Contain no values (`NA') \\
+    12--137 & GBS001, \dots & Genotypes of the 126 varieties & Used & Data analyzed \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Each genotype call was encoded as the number of copies of the major allele it carries: homozygous for the major allele as 2, heterozygous as 1, and homozygous for the minor allele as 0. This encoding preserves the number of allele-copy differences between the genotypes, i.e., a heterozygous genotype differs from either homozygous genotype by 1 allele copy, whereas the two homozygous genotypes differ by 2. Formally, the genotype of variety $i$ at SNP $k$ is
+\begin{equation}
+  g_{ik} =
+  \begin{cases}
+    2 & \text{if homozygous for the major allele (e.g., AA)},\\
+    1 & \text{if heterozygous (e.g., AT)},\\
+    0 & \text{if homozygous for the minor allele (e.g., TT)},
+  \end{cases}
+  \label{eq:encoding}
+\end{equation}
+for $i = 1, \dots, n$ ($n$ = 126 varieties) and $k = 1, \dots, m$ ($m$ = 42,752 SNPs). The encoded genotypes form the $n \times m$ matrix $X = [g_{ik}]$, whose row $\mathbf{x}_i$ is the SNP profile of variety $i$; this matrix is the input to IBS, PCA, and $k$-means.
+
+\subsection{Data Processing: Missing Values}
+\label{sec:missing-values}
+The original SNP data set consists of missing values represented as `NN' (genotyping-by-sequencing ``failed'' to read a nucleotide call for that specific position). In total, 30,099 of the 5,636,736 genotype calls (0.53\%) were missing, and every one of the 126 varieties had at least one missing call. There are various approaches that could be used to handle missing values including eliminating data objects or variables, estimating/imputing the missing values, or ignoring the missing values during the analysis. In our case, we eliminated SNP markers with at least one missing genotype call using steps 2 and 3 of the preprocessing pipeline: (2) Each genotype call was labelled as homozygous for the major allele, heterozygous, homozygous for the minor allele, missing (NN), or invalid (bases that do not match the SNP's two alleles); and (3) Any SNP with a missing or invalid call in at least one variety was removed. No invalid calls were found, so every SNP removed in step 3 had at least one missing call. This filtering approach resulted in a final dataset of 42,752 SNP markers, with 1,984 markers (4.4\% of the original dataset) removed from further analyses. We removed SNPs rather than varieties because every variety had at least one missing call, so removing varieties would have removed the entire dataset. We removed SNPs rather than imputing them because the missing calls were not random: 1,323 of the 1,984 removed SNPs (67\%) were missing in the same 21 varieties comprising Cluster 3 (\secref{sec:progress}). Imputing these values would have meant estimating the genotypes of a whole group from the other groups, which could make that group look more similar to the others than it is.

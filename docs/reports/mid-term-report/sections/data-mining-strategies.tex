@@ -1,0 +1,80 @@
+\section{Data Mining Strategies}
+\label{sec:strategies}
+
+The data mining task in this phase is clustering, an unsupervised learning task: the varieties have no group labels, and the aim is to find groups of genetically similar varieties from their SNP profiles alone. IBS (\secref{sec:ibs}) measures how similar each pair of varieties is; $k$-means, spectral clustering, and UPGMA (\secref{sec:clustering}) group the varieties; and silhouette analysis (\secref{sec:silhouette}) evaluates the groups and selects the number of clusters, $K$. PCA was used for dimensionality reduction, to show the 42,752-dimensional SNP data in two dimensions; the clustering itself used the full SNP data or the IBS matrix, not the principal components. Appendix~\ref{app:repository} describes the repository that contains the code.
+
+\subsection{Identity by State (IBS)}
+\label{sec:ibs}
+The IBS approach was used to measure genetic similarity for every pair of chile pepper varieties based on their SNP marker profile. IBS was implemented using the `pandas' and `NumPy' libraries in Python. Pandas was used to organize and process the matrix of SNP markers, whereas NumPy was utilized to develop and store the similarity matrix. Calculation of the IBS score was performed by summing the absolute genotype differences between two varieties across all SNPs and normalizing this value by the maximum possible number of differences. This approach accounts for partial genotype matches, where two varieties share one allele copy but differ at the other. For each pair of pepper varieties, $A$ and $B$, the IBS is represented by:
+\begin{equation}
+  \operatorname{IBS}(A,B) = 1 - \frac{\displaystyle\sum_{k=1}^{m} \lvert A_k - B_k \rvert}{2m}
+  \label{eq:ibs}
+\end{equation}
+where $A_k$ and $B_k$ are the genotypes of $A$ and $B$ at SNP $k$, represented as 0, 1, or 2; $m$ is the total number of SNPs (42,752); and $2m$ is the maximum total difference that occurs when two varieties differ at every SNP marker (i.e., 42,752 $\times$ 2 = 85,504).
+
+\subsection{Principal Components Analysis (PCA)}
+\label{sec:pca}
+PCA is a dimensionality reduction technique that captures variation in a dataset through a smaller set of Principal Components (PCs). In this project, SNP marker data was used to perform PCA using the `scikit-learn' (sklearn.\allowbreak decomposition.\allowbreak PCA) and `pandas' packages in Python. The input consisted of SNP data (42,752 SNPs) encoded as 0, 1, or 2. The first two PCs were used to plot the varieties (\figref{fig:pca}a), and the first 10 PCs were computed to measure how much of the genetic variation each component explains (\figref{fig:pca}b).
+
+\subsection{Clustering Strategies}
+\label{sec:clustering}
+Three clustering algorithms were applied to the same 126 varieties: $k$-means (\secref{sec:kmeans}), spectral clustering (\secref{sec:spectral}), and UPGMA (\secref{sec:upgma}). Each algorithm was run for every number of clusters from $K$ = 2 to $K$ = 10.
+
+\subsubsection{\texorpdfstring{$k$}{k}-Means Clustering}
+\label{sec:kmeans}
+$K$-means clustering was performed using the `scikit-learn' Python library, whereas `pandas' and `NumPy' were used to organize and process the SNP marker data. Each pepper variety was represented by 42,752 SNP markers and treated as a data point in a high-dimensional space. Clustering was performed using scikit-learn's `KMeans' algorithm with $k$-means++ initialization, 10 random starts (n\_init = 10), and a fixed random seed (random\_state = 0) to ensure reproducibility. This algorithm grouped genetically similar varieties by assigning them to clusters based on their genetic profiles. Cluster ($K$) numbers ranging from $K$ = 2 to $K$ = 10 were evaluated. For each value of $K$, the algorithm repeatedly assigned pepper varieties to the nearest cluster center and updated the cluster centers until the cluster assignments stabilized.
+
+\subsubsection{Spectral Clustering}
+\label{sec:spectral}
+Spectral clustering was used as an alternative clustering approach to determine genetic groups using the similarity matrix derived from IBS. The analysis was implemented using the `SpectralClustering' function from the scikit-learn Python library. The IBS matrix was used directly as an input in the form of a precalculated similarity matrix (affinity = `precomputed'), which eliminated the need to compute distances, with a fixed random seed (random\_state = 0) for reproducibility. The algorithm first transformed the IBS network into a graph representation and then computed eigenvectors from a normalized graph Laplacian matrix. These eigenvectors created a new low-dimensional representation of the varieties that emphasized the major patterns of genetic relatedness.
+
+\subsubsection{UPGMA (Hierarchical) Clustering}
+\label{sec:upgma}
+UPGMA (Unweighted Pair Group Method with Arithmetic Mean) clustering, also known as Agglomerative Hierarchical Clustering with Group-Average Linkage, also utilized the IBS similarity as input, where IBS values were converted to genetic distances (1 $-$ IBS), such that smaller values indicate greater genetic similarity. The analysis was implemented using the `AgglomerativeClustering' function from the scikit-learn library with average linkage, which is equivalent to the UPGMA method. Each variety was first treated as its own cluster, and the two most similar clusters were repeatedly merged. After each merge, distance between groups is recalculated as the average distance among all pairwise comparisons between the two clusters. This process continues until all varieties are connected into a hierarchical tree (dendrogram), where clusters for different $K$ values are obtained by cutting the dendrogram at the appropriate level.
+
+\subsection{Silhouette Analysis}
+\label{sec:silhouette}
+Silhouette analysis was used to assess the quality of the clusters produced by the different clustering algorithms ($k$-means, UPGMA, and spectral clustering) to identify the optimal number of clusters, $K$. This approach measures how well each variety fits within its assigned cluster compared with the neighboring clusters, where higher silhouette values indicate better defined and more distinct clusters. Analysis was implemented in Python using the scikit-learn package through the silhouette\_score() function, with `pandas' and `NumPy' used for managing distance matrices and cluster assignments. The IBS distance matrix (1 $-$ IBS similarity) was utilized as a common measure of genetic distance to score all three clustering methods, including $k$-means, which itself grouped the varieties by Euclidean distance on the SNP data; using one distance for all three made their scores directly comparable. For each pepper variety, the average distance to other members of its own cluster, denoted as $a(x)$, was compared with the average distance to the nearest neighboring cluster, denoted as $b(x)$. These values were used to calculate the Silhouette coefficient,
+\begin{equation}
+  s(x) = \frac{b(x) - a(x)}{\max\{a(x), b(x)\}},
+  \label{eq:silhouette}
+\end{equation}
+which ranges from $-1$ to 1, with values closer to 1 indicating strong membership within a cluster, values near 0 indicating overlap between clusters, and negative values suggesting potential misclassification. For a variety that is alone in its cluster, scikit-learn sets $s(x) = 0$. The silhouette score of a clustering is the average of $s(x)$ over all 126 varieties, and for each method the $K$ with the highest score was taken as the optimal number of clusters.
+
+\subsection{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Software}
+The analysis was written in Python 3.13 as a package, \texttt{chile\_pepper}, run from the command line (Appendix~\ref{app:repository}). The calculations used NumPy 2.5.3, pandas 3.0.6, and scikit-learn 1.9.1, and the figures were drawn with Matplotlib 3.11.2 in a Jupyter notebook. The dependencies are managed with uv, which pins the exact version of every package in the project's lock file (\texttt{uv.lock}), so every team member runs the same versions.
+
+\paragraph{Hardware}
+All analyses were run on a single computer: an Apple M3 Pro with 11 CPU cores and 18 GB of memory, running macOS 27. No GPU was used.
+
+\paragraph{Reproducibility}
+The two methods with a random component use a fixed random seed (random\_state~=~0): $k$-means, which also keeps the best of 10 random starts (n\_init~=~10), and spectral clustering. UPGMA and PCA (computed with a full singular value decomposition) have no random component. The clusters of every method are numbered by size, with Cluster 1 the largest, so the cluster numbers are comparable across methods and runs. An automated test runs the whole analysis twice on a small test dataset and checks that every output file is byte-for-byte identical in both runs; this test and the rest of the test suite run on every pull request to the project's repository, after installing the exact versions from the lock file.
+
+\paragraph{Running time}
+Table~\ref{tab:running-time} shows the running time of each step of the analysis, measured as the median of five runs on this computer. The times do not include writing the output CSV files. The whole analysis took about 7.7 seconds: preprocessing (2.9 s) and $k$-means clustering (2.9 s for all nine values of $K$) took most of it, whereas UPGMA and spectral clustering, which start from the precomputed IBS matrix, took less than 0.1 s each.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Running time of each step of the analysis (median of five runs).}
+  \label{tab:running-time}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{lr}
+    \toprule
+    \textbf{Operation} & \textbf{Time (s)} \\
+    \midrule
+    Loading the CSV files & 0.23 \\
+    Preprocessing (44,736 SNPs) & 2.86 \\
+    IBS similarity (7,875 pairs, Eq.~\eqref{eq:ibs}) & 0.51 \\
+    PCA (10 PCs) & 1.03 \\
+    $k$-means ($K$ = 2--10, 10 starts each) & 2.93 \\
+    UPGMA ($K$ = 2--10) & 0.03 \\
+    Spectral clustering ($K$ = 2--10) & 0.06 \\
+    Silhouette scores (27 clusterings) & 0.02 \\
+    \midrule
+    \textbf{Total} (whole run) & \textbf{7.74} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

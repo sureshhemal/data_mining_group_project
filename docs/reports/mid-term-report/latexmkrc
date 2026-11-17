@@ -1,0 +1,13 @@
+$pdf_mode = 1;
+$jobname = 'mid-term-report';
+$aux_dir = 'build';
+$out_dir = '.';
+
+# the figures come from the notebooks, in FIGURES_DIR as config.py resolves it from .env
+my $figures_dir = `uv run --quiet python -c "from chile_pepper.config import FIGURES_DIR; print(FIGURES_DIR)"`;
+die "Could not read FIGURES_DIR from chile_pepper.config\n" if $? != 0;
+chomp $figures_dir;
+warn "FIGURES_DIR ($figures_dir) does not exist: run notebooks/03_relatedness.ipynb first\n" unless -d $figures_dir;
+
+$pre_tex_code = "\\def\\figuresdir{$figures_dir/}";
+&alt_tex_cmds;
