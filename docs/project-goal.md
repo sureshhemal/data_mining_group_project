@@ -4,10 +4,7 @@ What the project is trying to do, explained with a story about people and photos
 
 ## The story: 126 strangers at a reunion
 
-Imagine a big reunion with **126 people**. Nobody wears a name tag, and nobody knows who is related to whom. You do have:
-
-- **a close-up photo of each person**, showing thousands of small features (eye colour, nose shape, ear shape, hair type…)
-- **one blood test result for each person**, like a vitamin level. This test is expensive and slow.
+Imagine a big reunion with **126 people**. Nobody wears a name tag, and nobody knows who is related to whom. All you have is **a close-up photo of each person**, showing thousands of small features (eye colour, nose shape, ear shape, hair type…).
 
 In our project:
 
@@ -17,44 +14,51 @@ In our project:
 | a photo of each person | the DNA of each chile |
 | thousands of small features | about 44,700 SNPs |
 | one feature, e.g. eye colour: brown / blue / mixed | one SNP: `GG` / `AA` / `AG` |
-| the expensive blood test | carotene, which needs a lab |
 
 ## Goal 1: Find the families
 
 **Look only at the photos and work out who is related.**
 
 - Compare two people feature by feature. If they share almost everything, they are probably siblings. If they share little, they are probably strangers.
-- Do this for every pair to get a big "how different are these two?" table → the **distance matrix**.
-- Join the most similar people first, then small families into bigger ones → the **family tree (dendrogram)**.
+- Do this for every pair to get a big "how alike are these two?" table → the **IBS similarity matrix**.
+- Join the most similar people first, then small families into bigger ones → the **family tree (UPGMA)**.
 - Put everyone on a map where look-alikes stand close together → the **PCA plot**.
 
-A quick look at our data suggests **3 big families**: the named NuMex varieties, the `NMCA` accessions, and the `20C` breeding lines.
+Our data has **3 big families**: the named NuMex varieties, the `NMCA` accessions, and the `20C` breeding lines. All three clustering methods find the same three.
 
 More: [IBS similarity](analyzer/relatedness/ibs-similarity.md), [PCA](analyzer/relatedness/pca.md), [k-means](analyzer/clustering/k-means.md), [UPGMA](analyzer/clustering/upgma.md), [spectral](analyzer/clustering/spectral.md), [silhouette](analyzer/evaluation/silhouette.md).
 
-## Goal 2: Guess the blood test from the photo
+## Goal 2: Find the odd ones out
 
-**Can you predict someone's vitamin level just by looking at their photo?**
+**Who doesn't really fit in any family?**
 
-- Learn from people whose photo **and** blood test you have.
-- Then guess for people whose blood test you hide, and check how close the guesses are.
-- If the guesses are good, you can skip the expensive test next time.
+On the map, a few people stand apart from their family. But a map squeezes thousands of features into two directions, so it can make someone look apart who isn't, and hide someone who is. So we ask four questions, each a different way of being "odd":
 
-For chiles: a breeder could test a **tiny seedling's DNA** and know its carotene, without growing the plant for months and paying for lab work.
+| Question | Method |
+|---|---|
+| Is this person far from the middle of their own family? | distance to the cluster centroid |
+| Are even their closest relatives far away? | k-NN distance |
+| Is their spot emptier than their relatives' spots? | LOF (local outlier factor) |
+| Can you pick them out of the crowd with just a few random features? | Isolation Forest |
 
-## Goal 3: Which features give it away?
+Each question names its 6 oddest people out of all 126, not 6 from each family, so a family can have none or several. And odd means unlike everyone, not "seated at the wrong family's table": an odd one can still be closest to their own family.
 
-**Which few features did the guessing rely on most?**
+Then the questions **vote**: someone named by all four is a strong odd one out, by two or three a moderate one, by one a weak one.
 
-Maybe "people with this ear shape usually have high vitamin". Then you only need to check that one feature, not the whole photo.
-
-For chiles: we look for **a few important SNPs** that point to high carotene. They are cheap to test and good clues for biologists.
+For chiles: these are the **genetically distinct varieties**. A breeder may want to know about them: a variety unlike the rest can bring new traits into a breeding program, or it can be a sample that was mixed up.
 
 ## One warning
 
-Sometimes a feature isn't the real reason, it just **shows which family someone belongs to**. If one family happens to have high vitamin, any feature typical of that family will "predict" it, even if it has nothing to do with vitamin.
+**No one has told us who the odd ones out really are.** There is no answer sheet, so we can't measure how right we are. Instead we check that the answer is not luck:
 
-So in Goal 3 we must ask: **is this SNP really linked to carotene, or does it just mark the family?** That's why Goal 1 matters for Goals 2 and 3.
+- the same people are named when we change the settings (how many relatives to compare with, the random choices, how many to name)
+- the families look cleaner once the odd ones are set aside
+
+And "odd" is not the same as "wrong". Someone can stand out because they are from another family altogether, because people naturally vary, or because their photo was mislabelled. Only the breeders, who know where each variety came from, can say which.
+
+## Why not the carotene?
+
+The workbook also has three carotene measurements for each chile, like a blood test for each guest. The plan was to guess the total from the photo. The breeders told us the three should never be added into one total, each has to be studied on its own, and that is a different project. So we use only the photos.
 
 ## The cleaning before all this
 
@@ -70,4 +74,4 @@ More: [drop unused columns](analyzer/preprocessor/drop-unused-columns.md), [drop
 
 ## In one line
 
-**Using only DNA "photos", we find the chile families (1), check whether the photo can replace the expensive carotene test (2), and find the few DNA spots that matter most (3).**
+**Using only DNA "photos", we find the chile families (1), then the varieties that don't really belong to any of them (2).**

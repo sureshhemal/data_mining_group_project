@@ -2,7 +2,7 @@
 
 How well each method's clusters fit, for every K: what goes in, how the score is worked out, and what comes out.
 
-> **In the flow:** [analyzer](../readme.md) · **Previous:** [spectral](../clustering/spectral.md)
+> **In the flow:** [analyzer](../readme.md) · **Previous:** [spectral](../clustering/spectral.md) · **Next:** [relative centroid distance](../anomaly/centroid-distance.md)
 
 The clustering methods only make clusters; none of them says which K is best. The silhouette does: for every variety it compares how close it is to its own cluster with how close it is to the nearest other cluster, and averages that over all varieties. The higher the average, the better the clusters are separated.
 

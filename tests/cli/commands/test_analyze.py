@@ -1,4 +1,4 @@
-"""The analyze command: loads the converted files, preprocesses the genotypes, then relatedness, clustering, scoring."""
+"""The analyze command: loads the converted files, preprocesses the genotypes, then every later step."""
 
 import numpy as np
 import pandas as pd
@@ -106,6 +106,20 @@ def test_analyze_saves_the_silhouette_score_of_each_method_for_each_k():
     scores = pd.read_csv(config.PROCESSED_DATA_DIR / 'silhouette_scores.csv', index_col='K', encoding='utf-8-sig')
     assert scores.index.tolist() == [2, 3]
     assert scores.columns.tolist() == ['k-means', 'UPGMA', 'spectral']
+
+
+def test_analyze_saves_the_anomaly_scores_votes_and_checks():
+    runner.invoke(app, ['convert'])
+
+    result = runner.invoke(app, ['analyze'])
+
+    assert result.exit_code == 0
+    assert 'scoring the varieties for anomalies' in result.output
+    path = config.PROCESSED_DATA_DIR / 'anomaly_consensus.csv'
+    consensus = pd.read_csv(path, index_col='GBS id', encoding='utf-8-sig')
+    assert consensus.index.tolist() == ['GBS001', 'GBS002', 'GBS010', 'GBS011']
+    for file_name in ('anomaly_scores.csv', 'anomaly_stability.csv', 'anomaly_silhouette.csv'):
+        assert (config.PROCESSED_DATA_DIR / file_name).is_file()
 
 
 def test_analyze_writes_the_same_files_every_run():

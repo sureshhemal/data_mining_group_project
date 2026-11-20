@@ -36,7 +36,7 @@ Each row is **one variety** and what was measured in its fruit.
 
 - Every cell is filled; nothing is missing.
 - The **units are not stated** in the workbook. Confirm them with the NMSU program before labelling any axis.
-- The proposal's target, *total carotene*, is not a column. The group has to define it (for example α-carotene + β-carotene).
+- The proposal's target, *total carotene*, is not a column. The NMSU Pepper Breeding Program advised against adding the carotenoids into one total, so the analysis no longer uses this sheet's measurements (see [why the goal changed](../README.md#why-the-goal-changed)).
 
 ## Sheet `S2`: SNP genotypes
 

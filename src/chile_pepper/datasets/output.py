@@ -10,6 +10,10 @@ class Output(StrEnum):
     UPGMA_CLUSTERS = 'upgma_clusters.csv'
     SPECTRAL_CLUSTERS = 'spectral_clusters.csv'
     SILHOUETTE_SCORES = 'silhouette_scores.csv'
+    ANOMALY_SCORES = 'anomaly_scores.csv'
+    ANOMALY_CONSENSUS = 'anomaly_consensus.csv'
+    ANOMALY_STABILITY = 'anomaly_stability.csv'
+    ANOMALY_SILHOUETTE = 'anomaly_silhouette.csv'
 
     def for_k(self, k: int) -> str:
         return self.removesuffix('.csv') + f'_k{k}.csv'
