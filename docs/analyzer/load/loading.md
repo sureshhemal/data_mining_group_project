@@ -101,4 +101,4 @@ loading
   genotypes.csv     44736 rows × 137 columns
 ```
 
-Nothing is saved. `datasets.genotypes` goes to the next step, [drop unused columns](../preprocessor/drop-unused-columns.md). The phenotypes are not used yet; they are for Objective 2.
+Nothing is saved. `datasets.genotypes` goes to the next step, [drop unused columns](../preprocessor/drop-unused-columns.md). The phenotypes are not used: the analysis works from the SNPs alone (see [why the goal changed](../../../README.md#why-the-goal-changed)).

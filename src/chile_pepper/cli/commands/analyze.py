@@ -1,5 +1,6 @@
 import typer
 
+from chile_pepper.cli.pipeline.anomaly_detection import AnomalyDetection
 from chile_pepper.cli.pipeline.clustering import Clustering
 from chile_pepper.cli.pipeline.evaluation import Evaluation
 from chile_pepper.cli.pipeline.pca import Pca
@@ -18,9 +19,10 @@ class Analyze:
 
         genotypes = Preprocessing().run(datasets.genotypes)
         ibs_matrix = Relatedness().run(genotypes)
-        Pca().run(genotypes)
+        pca_coordinates = Pca().run(genotypes)
         clusters = Clustering().run(genotypes, ibs_matrix)
         Evaluation().run(ibs_matrix, clusters)
+        AnomalyDetection().run(genotypes, ibs_matrix, pca_coordinates, clusters)
 
     def _load(self) -> Datasets:
         typer.echo('loading')

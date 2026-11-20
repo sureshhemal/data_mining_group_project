@@ -1,17 +1,36 @@
 # chile-pepper
 
-Genetic relatedness and prediction of total carotene content in chile peppers using DNA markers. This is a group project for Introduction to Data Mining.
+Genetic relatedness and anomaly detection in chile peppers using DNA markers. This is a group project for Introduction to Data Mining.
 
 **The data:** 126 chile pepper varieties from the NMSU Chile Pepper Breeding and Genetics Program. For each variety there are:
 
-- carotenoid content: capsanthin, α-carotene and β-carotene
-- its genotype at about 44,700 DNA markers (SNPs)
+- its genotype at about 44,700 DNA markers (SNPs), which is all the analysis uses
+- carotenoid content: capsanthin, α-carotene and β-carotene, which it does not use (see [why](#why-the-goal-changed))
 
 **The objectives:**
 
-1. How genetically similar are the varieties? (distance matrix, hierarchical clustering, PCA)
-2. Can the SNPs predict total carotene content? (linear regression, random forest)
-3. Which SNPs matter most for that prediction? (feature importance, correlation)
+1. How genetically similar are the varieties? (IBS similarity, PCA, k-means, UPGMA, spectral clustering)
+2. Which varieties are genetically distinct? Can anomaly detection find them from the SNPs, and are they the outliers the PCA plot seems to show? (distance to the cluster centroid, k-NN distance, LOF, Isolation Forest)
+
+### Why the goal changed
+
+The proposal and the midterm report aimed to predict total carotene from the SNPs and find the SNPs that matter most. The NMSU Pepper Breeding Program advised that the carotenoids should not be added into one total: each has to be treated on its own. That needs a different framework from the one we proposed, so prediction and feature importance were dropped.
+
+The PCA plot in the midterm report (Fig. 1a) shows a few varieties set apart from their clusters. Objective 2 checks those with anomaly detection, on the SNPs alone, and looks for distinct varieties the plot does not show.
+
+### Plan
+
+| Step | Status |
+|---|---|
+| Preprocessing, IBS similarity, PCA | done |
+| Clustering (k-means, UPGMA, spectral) for K = 2 … 10, scored by silhouette: K = 3 is best | done |
+| Anomaly scores: four methods, one score per variety each | done |
+| Consensus: each method flags its top *n*, and the votes give each variety a status | done: 15C427 strong, 15C425 and Machete moderate |
+| Checks: the same varieties flagged across seeds, neighbors and *n*; the silhouette with and without them | done |
+| `04_anomalies` notebook: the charts and tables for the report | done |
+| Final report and slides, due Sun 29 Nov, 11:59 pm; presentations on 30 Nov and 2 Dec | to do |
+
+How each step works is in [docs/analyzer/readme.md](docs/analyzer/readme.md#7-anomaly-detection).
 
 **How the analysis works:** start at [docs/analyzer/readme.md](docs/analyzer/readme.md). It maps every step `analyze` runs, in order, and links to a page for each one.
 
@@ -89,7 +108,7 @@ Reads the workbook at `RAW_DATA_FILE` and writes `phenotypes.csv` and `genotypes
 uv run chile-pepper analyze
 ```
 
-Runs the analysis on the converted CSV files. For now it loads them, preprocesses the genotypes and writes them to `preprocessed_genotypes.csv`, calculates how genetically similar each pair of varieties is and writes the 126 × 126 matrix to `ibs_similarity.csv`, runs a PCA of the genotypes and writes `pca_coordinates.csv` and `pca_explained_variance.csv`, then clusters the varieties by k-means, UPGMA and spectral clustering for K = 2 … 10 and writes `k_means_clusters_k2.csv` … `_k10.csv`, `upgma_clusters_k2.csv` … `_k10.csv` and `spectral_clusters_k2.csv` … `_k10.csv`, then scores every method for every K by silhouette and writes `silhouette_scores.csv`. Every file goes to `PROCESSED_DATA_DIR` and is replaced on every run. How each step works is in [docs/analyzer/readme.md](docs/analyzer/readme.md). Each stage of the project is added to this same command as it is built.
+Runs the analysis on the converted CSV files. For now it loads them, preprocesses the genotypes and writes them to `preprocessed_genotypes.csv`, calculates how genetically similar each pair of varieties is and writes the 126 × 126 matrix to `ibs_similarity.csv`, runs a PCA of the genotypes and writes `pca_coordinates.csv` and `pca_explained_variance.csv`, then clusters the varieties by k-means, UPGMA and spectral clustering for K = 2 … 10 and writes `k_means_clusters_k2.csv` … `_k10.csv`, `upgma_clusters_k2.csv` … `_k10.csv` and `spectral_clusters_k2.csv` … `_k10.csv`, then scores every method for every K by silhouette and writes `silhouette_scores.csv`, then scores every variety for anomalies by four methods and writes `anomaly_scores.csv`, counts their votes into `anomaly_consensus.csv`, and checks the result in `anomaly_stability.csv` and `anomaly_silhouette.csv`. Every file goes to `PROCESSED_DATA_DIR` and is replaced on every run. How each step works is in [docs/analyzer/readme.md](docs/analyzer/readme.md). Each stage of the project is added to this same command as it is built.
 
 ### 3. Notebooks
 
@@ -98,8 +117,7 @@ The notebooks in `notebooks/` draw the charts. They calculate nothing: they read
 | Notebook | Charts |
 |---|---|
 | `03_relatedness` | Objective 1: silhouette score by K, cluster sizes by K, the IBS similarity grouped by cluster, the PCA's explained variance, the PCA map by cluster, and where each method splits one more cluster |
-| `04_prediction` | Objective 2: planned |
-| `05_markers` | Objective 3: planned |
+| `04_anomalies` | Objective 2: each method's scores sorted, who each method flags, the PCA map with the anomalies and the Fig. 1a outliers marked, LOF with 5 and 10 neighbors, how much the methods agree, the stability of the votes; and the tables for the report (top 6 per method, the consensus, the Fig. 1a check, the silhouette with and without the anomalies) |
 
 **In the browser:**
 

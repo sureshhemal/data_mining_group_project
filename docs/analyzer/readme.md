@@ -25,15 +25,22 @@ Analyze().run()                                      cli/commands/analyze.py
  │
  ├─ 4. PCA             Pca().run(genotypes)
  │     └─ coordinates and explained variance, saved for the charts
- │                       → PCA coordinates (not used later)
+ │                       → PCA coordinates
  │
  ├─ 5. Clustering      Clustering().run(genotypes, ibs_matrix)
  │     └─ for K = 2 … 10: k-means, UPGMA, spectral
  │                       → clusters (a Clusters)
  │
- └─ 6. Evaluation      Evaluation().run(ibs_matrix, clusters)
-       └─ silhouette score of every method and K
-                         → silhouette scores, K × method
+ ├─ 6. Evaluation      Evaluation().run(ibs_matrix, clusters)
+ │     └─ silhouette score of every method and K
+ │                       → silhouette scores, K × method
+ │
+ └─ 7. Anomaly         AnomalyDetection().run(genotypes, ibs_matrix,
+       detection         pca_coordinates, clusters)
+       ├─ scores: centroid distance, k-NN distance, LOF, Isolation Forest
+       ├─ consensus: each method's top n, counted as votes
+       └─ checks: stability, silhouette with and without the anomalies
+                         → the consensus, one row per variety
 ```
 
 ```python
@@ -41,9 +48,10 @@ datasets = self._load()
 
 genotypes = Preprocessing().run(datasets.genotypes)
 ibs_matrix = Relatedness().run(genotypes)
-Pca().run(genotypes)
+pca_coordinates = Pca().run(genotypes)
 clusters = Clustering().run(genotypes, ibs_matrix)
 Evaluation().run(ibs_matrix, clusters)
+AnomalyDetection().run(genotypes, ibs_matrix, pca_coordinates, clusters)
 ```
 
 | # | Step | Code | Saves | Page |
@@ -59,6 +67,12 @@ Evaluation().run(ibs_matrix, clusters)
 | 5.2 | UPGMA | `relatedness/clustering/upgma_clustering.py` | `upgma_clusters_k2.csv` … `_k10.csv` | [UPGMA](clustering/upgma.md) |
 | 5.3 | spectral | `relatedness/clustering/spectral_graph_clustering.py` | `spectral_clusters_k2.csv` … `_k10.csv` | [spectral](clustering/spectral.md) |
 | 6 | Silhouette scores | `relatedness/clustering/silhouette_scores.py` | `silhouette_scores.csv` | [silhouette](evaluation/silhouette.md) |
+| 7.1 | Relative centroid distance | `anomaly/relative_centroid_distance.py` | | [centroid distance](anomaly/centroid-distance.md) |
+| 7.2 | k-NN distance | `anomaly/knn_distance.py` | | [k-NN distance](anomaly/knn-distance.md) |
+| 7.3 | LOF | `anomaly/local_outlier_factor.py` | | [LOF](anomaly/local-outlier-factor.md) |
+| 7.4 | Isolation Forest | `anomaly/isolation_forest.py` | | [Isolation Forest](anomaly/isolation-forest.md) |
+| 7.5 | Scores and consensus | `anomaly/anomaly_scores.py`, `anomaly/anomaly_consensus.py` | `anomaly_scores.csv`, `anomaly_consensus.csv` | [consensus](anomaly/consensus.md) |
+| 7.6 | Checks | `anomaly/anomaly_stability.py`, `anomaly/anomaly_silhouette.py` | `anomaly_stability.csv`, `anomaly_silhouette.csv` | [checks](anomaly/checks.md) |
 
 ## 1. Load
 
@@ -166,6 +180,79 @@ Scores the clusters, so that K can be chosen. `Evaluation` runs `SilhouetteScore
 
 - [silhouette](evaluation/silhouette.md): saves `silhouette_scores.csv`, 9 rows (K) × 3 columns (methods). **K = 3 scores best for every method**, at 0.4422.
 
+## 7. Anomaly detection
+
+Objective 2: which varieties are genetically distinct, and are they the ones that look apart from their cluster in the PCA plot? `AnomalyDetection`, in `cli/pipeline/anomaly_detection.py`, lists the methods with the data each one runs on, like `Clustering`:
+
+```python
+class AnomalyDetection:
+    def run(
+        self, genotypes: DataFrame, ibs_matrix: DataFrame, pca_coordinates: DataFrame, clusters: Clusters
+    ) -> DataFrame:
+        labels = clusters.of('UPGMA', 3)
+        distances = 1 - ibs_matrix
+
+        detectors = [
+            (AnomalyMethod.CENTROID_DISTANCE, RelativeCentroidDistance(labels), pca_coordinates),
+            (AnomalyMethod.KNN_DISTANCE, KnnDistance(neighbors=5), distances),
+            (AnomalyMethod.LOF_5_NEIGHBORS, LocalOutlierFactor(neighbors=5), distances),
+            (AnomalyMethod.LOF_10_NEIGHBORS, LocalOutlierFactor(neighbors=10), distances),
+            (AnomalyMethod.ISOLATION_FOREST, IsolationForest(), genotypes),
+        ]
+
+        typer.echo('scoring the varieties for anomalies')
+        scores_by_method = {method: self._timed(method, detector, data) for method, detector, data in detectors}
+        scores = AnomalyScores().run(scores_by_method).save().get()
+
+        typer.echo('counting the votes for each variety')
+        consensus = AnomalyConsensus().run(scores, ibs_matrix).save().get()
+
+        typer.echo('checking the anomalies')
+        AnomalyStability().run(scores, ibs_matrix, genotypes).save()
+        AnomalySilhouette().run(ibs_matrix, labels, consensus).save()
+
+        return consensus
+```
+
+- **The clusters** are K = 3, the best K for every method. At K = 3 all three methods find the same groups, so the UPGMA labels stand for all of them. `AnomalyDetection` reads them from `Clusters` and passes a plain Series on, so `anomaly/` never imports `relatedness/` (design rule 3).
+- **`neighbors`**, not `k`: in this project `k` is always the number of clusters.
+- **An anomaly is unusual, not misplaced.** A flagged variety can still be closest to its own cluster, only far from even its nearest relatives. Whether a variety sits in the wrong cluster is a different question, and it is not part of this step.
+- **No quota per cluster.** Each method ranks all 126 varieties together, so a cluster can have no anomalies, or several. Only the centroid distance uses the clusters at all.
+
+### The scores
+
+Each method gives every variety one score, labelled by `GBS id`: the higher, the more unusual. Each extends `AnomalyDetector`.
+
+| Method | Asks | Runs on | Score |
+|---|---|---|---|
+| [relative centroid distance](anomaly/centroid-distance.md) | Is it far from the centre of its own cluster? | the 10 PCA coordinates | its distance to its cluster's centroid ÷ the cluster's median distance; 1 is typical |
+| [k-NN distance](anomaly/knn-distance.md) | Are even its closest relatives far away? | 1 − IBS | the distance to its 5th nearest neighbor |
+| [LOF](anomaly/local-outlier-factor.md) | Is its neighborhood sparser than its neighbors' neighborhoods? | 1 − IBS | the neighbors' average density ÷ its own; about 1 is normal |
+| [Isolation Forest](anomaly/isolation-forest.md) | Do random cuts on single SNPs separate it quickly? | the genotypes, one row per variety | 0 to 1, from the average path length over 100 trees; near 1 is an anomaly |
+
+Distances and densities say less in high dimensions, so the first three run on the PCA coordinates or 1 − IBS. Isolation Forest never measures a distance, so it takes all 42,752 SNPs. LOF runs twice: with 5 neighbors a distinct pair hides each other (masking), with 10 it shows.
+
+### The consensus
+
+→ [consensus](anomaly/consensus.md)
+
+The scores are on different scales, so each method flags its **top 6** (about 5%) instead of using a threshold. Each flag is a vote, from the four `VOTERS`: LOF votes with 10 neighbors only. 4 votes is **strong**, 2–3 **moderate**, 1 **weak**, 0 **normal**.
+
+On our data: **15C427 strong, 15C425 and Machete moderate**, 14 weak, 109 normal.
+
+### The checks
+
+→ [checks](anomaly/checks.md)
+
+There are no labels, so precision, recall and ROC curves can't be used. Instead:
+
+- **Stability:** the votes again with the top 10, with LOF at 5 neighbors, and with four other Isolation Forest seeds. The three anomalies keep at least 2 votes under every change.
+- **Silhouette with and without the anomalies:** 0.4422 with all 126 varieties, 0.4479 without the three.
+
+They run inside step 7, not in `Evaluation`, because they need the consensus.
+
+The charts and tables are in `notebooks/04_anomalies.ipynb`: each method's scores sorted, who each method flags, the PCA map with the anomalies marked, LOF with 5 and 10 neighbors, how much the methods agree, and the stability of the votes.
+
 ## What it prints
 
 ```
@@ -208,7 +295,25 @@ clustering into 10 clusters
 scoring the clusters by silhouette
   silhouette_scores.csv      9 rows × 3 columns
   saved to <PROCESSED_DATA_DIR>/silhouette_scores.csv
+scoring the varieties for anomalies
+  centroid distance         2.5 ms
+  k-NN distance             0.3 ms
+  LOF (5 neighbors)         0.8 ms
+  LOF (10 neighbors)        0.5 ms
+  isolation forest        212.3 ms
+  anomaly_scores.csv    126 rows × 5 columns
+  saved to <PROCESSED_DATA_DIR>/anomaly_scores.csv
+counting the votes for each variety
+  anomaly_consensus.csv    126 rows × 8 columns
+  saved to <PROCESSED_DATA_DIR>/anomaly_consensus.csv
+checking the anomalies
+  anomaly_stability.csv    126 rows × 7 columns
+  saved to <PROCESSED_DATA_DIR>/anomaly_stability.csv
+  anomaly_silhouette.csv      2 rows × 2 columns
+  saved to <PROCESSED_DATA_DIR>/anomaly_silhouette.csv
 ```
+
+The times change from run to run; they are printed, not saved.
 
 For a grouped clusters file, "rows" is the size of the largest cluster and "columns" is K.
 
@@ -220,13 +325,13 @@ These hold everywhere; new code should follow them.
 
 1. **Paths come from `config`, not from arguments.** `CsvWriter` and `DatasetLoader` use `config.PROCESSED_DATA_DIR`, and `cli/settings.py` checks `config.RAW_DATA_FILE`. Read a setting as `config.X` when it is needed, never `from chile_pepper.config import X`: the tests point every setting at a temporary folder by reloading `config`, which a copied value would miss.
 2. **Nothing changes what it is given.** Steps and calculations return new values; no input is modified. Every step and calculation has a "the table it is given is not changed" test.
-3. **Stages never import each other.** `parser/`, `preprocessor/` and `relatedness/` share only `datasets/` and `calculation.py`. `cli/` is what connects them.
+3. **Stages never import each other.** `parser/`, `preprocessor/`, `relatedness/` and `anomaly/` share only `datasets/` and `calculation.py`. `cli/` is what connects them.
 4. **Calculating and saving are separate.**
    - A calculation extends `Calculation`: `run()` keeps the result in `self._result` and returns `self`, and `get()` returns the result.
    - A calculation whose result is saved also lists `Savable`, after `Calculation`, and names its file in `output_file_name()`. `save()` writes `get()` to that file and returns `self`, so the pipeline writes `IbsSimilarity().run(genotypes).save().get()`; leaving out `save()` gets the result without writing a file.
    - A clustering method extends `ClusteringMethod`, which is a `Calculation` and a `SavableByCluster`: `save()` writes the clusters grouped, one column per cluster. It takes K as its only constructor argument and numbers its clusters with `_numbered_by_size()`.
    - Files are written through `OutputSaver` and `CsvWriter`. Pass `keep_index=True` when the row labels matter, e.g. `GBS id`.
-5. **Names come from one place.** The converted files from `Dataset`, what `analyze` writes from `Output` (a `StrEnum`, so a member is its file name; `Output.X.for_k(k)` for one file per K), genotype categories from `GenotypeCategory`, the SNP columns from `SNP_COLUMNS` (every other column is a variety), and the numbers of clusters from `CLUSTER_COUNTS`.
+5. **Names come from one place.** The converted files from `Dataset`, what `analyze` writes from `Output` (a `StrEnum`, so a member is its file name; `Output.X.for_k(k)` for one file per K), genotype categories from `GenotypeCategory`, the SNP columns from `SNP_COLUMNS` (every other column is a variety), the numbers of clusters from `CLUSTER_COUNTS`, and the anomaly methods from `AnomalyMethod`.
 6. **Bad data is marked, not fatal.** Invalid genotypes become `INVALID` and are dropped; the run stops only for problems that mean the wrong file (e.g. no SNP left).
 7. **Tests mirror `src/`**, one folder per package.
 
@@ -259,9 +364,16 @@ These hold everywhere; new code should follow them.
 2. Add a method to `Relatedness` that says what it is doing and runs it, e.g. `return X().run(genotypes).save().get()`, and call it from `run()`.
 3. Add its tests, and its page.
 
-**Add an objective** (e.g. Objective 2, predicting carotene)
+**Add an anomaly method** (e.g. Mahalanobis distance)
 
-1. Put its calculations in their own package (e.g. `prediction/`), as above.
+1. Name it in `AnomalyMethod`, and add it to `VOTERS` if it should vote.
+2. Create its class in `anomaly/`, extending `AnomalyDetector` (or `NeighborDetector` if it takes a number of neighbors), with `run(data)` ending with `self._result = self._scored(scores, varieties)`: one row per variety, one column `score`, higher meaning more unusual.
+3. Add one line to `detectors` in `AnomalyDetection.run()`, with the data it takes.
+4. Add its tests, and a page in `anomaly/` linked from the steps before and after it and from this page.
+
+**Add an objective**
+
+1. Put its calculations in their own package (e.g. `anomaly/`), as above.
 2. Add `cli/pipeline/<name>.py` with a class whose `run()` takes the tables it needs, runs its calculations and returns its result.
 3. Call it from `Analyze.run()`, after the parts it depends on, passing it their results.
 4. Add `tests/cli/pipeline/test_<name>.py`, and its pages and a step in the flow above.
